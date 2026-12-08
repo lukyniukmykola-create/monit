@@ -608,12 +608,14 @@ const MANUAL_STATUSES=["Новий","Пауза","Не писати","Надіс
 const PRIORITIES=["Високий","Середній","Низький"];
 const TPL_TYPES=["Відповідь","Перший лист","Нагадування","Інше"];
 const PAGE_SIZE=60;
+const BOTS={mail:{path:"warrio-run-1-4d979f7e65163513",name:"Розсилка листів"},find:{path:"warrio-run-2-f387159c1f58bc97",name:"Пошук компаній"},track:{path:"warrio-run-3-109419522cefb2f7",name:"Відповіді та відстеження"}};
+const N8N_DEFAULT="http://localhost:5678";
 /* ================= утиліти ================= */
 const $=id=>document.getElementById(id);
 const S={leads:[],settings:[],templates:[],journal:[],tab:"overview",api:"",key:"",ok:false,canWrite:false,version:0,me:"",today:"",loading:false,
   f:{q:"",st:"",pr:"",niche:"",noEmail:false},sort:{k:"id",dir:1},sel:new Set(),view:"table",limit:PAGE_SIZE,
   conv:null,threads:{},horizon:10,dirty:{}};
-try{S.api=localStorage.getItem("warrio_api")||"";S.key=localStorage.getItem("warrio_key")||""}catch(e){}
+try{S.api=localStorage.getItem("warrio_api")||"";S.key=localStorage.getItem("warrio_key")||"";S.n8n=localStorage.getItem("warrio_n8n")||N8N_DEFAULT}catch(e){S.n8n=N8N_DEFAULT}
 function h(tag,props,...kids){
   const e=document.createElement(tag);
   for(const k in (props||{})){
@@ -740,6 +742,17 @@ async function api(action,payload){
   if(!j.ok){toast(j.error||"Помилка запису",true);throw new Error(j.error)}
   return j;
 }
+async function runBot(k){
+  const b=BOTS[k];const auto=/^авто/i.test(setting("РЕЖИМ","схвалення"));
+  const msg={mail:auto?"Режим «авто»: бот НАДІШЛЕ листи з вашої пошти за ліміт на день ("+setting("ЛІМІТ_НА_ДЕНЬ","?")+"). Запустити?":"Бот підготує чернетки в Gmail (ліміт на день: "+setting("ЛІМІТ_НА_ДЕНЬ","?")+"). Нічого не надсилається. Запустити?",
+    find:"Бот пошукає нові компанії й додасть їх у таблицю (якщо пошук увімкнено в налаштуваннях). Запустити?",track:"Бот перевірить Gmail: надіслані, відповіді, повернені листи. Запустити?"}[k];
+  if(!await confirmBox("Запустити: "+b.name,msg,"Запустити"))return;
+  try{
+    await fetch(S.n8n.replace(/\/$/,"")+"/webhook/"+b.path,{method:"POST",mode:"no-cors",body:"{}"});
+    toast("Запущено: "+b.name+". Результат з'явиться в таблиці за хвилину-дві");
+    [15000,45000,90000].forEach(t=>setTimeout(()=>load(true),t));
+  }catch(e){toast("Не вдалося звернутись до n8n ("+S.n8n+"). Він запущений? Панель має бути відкрита на тому ж комп'ютері",true)}
+}
 const reloadSoon=()=>setTimeout(()=>load(true),400);
 function applyLocal(ids,fields){ids.forEach(i=>{const o=byId(i);if(o)Object.assign(o,fields)})}
 /* ================= навігація ================= */
@@ -787,7 +800,7 @@ function vOverview(v,L){
     qb("plus","Додати ліда","Одна компанія вручну",()=>addModal()),
     qb("upload","Імпорт списку","Вставте рядки з Excel",()=>importModal()),
     qb("cal","Спланувати розсилку","Розкласти лідів по днях",()=>go("campaign")),
-    qb("doc","Нова швидка відповідь","Шаблон для відповідей",()=>{go("templates");setTimeout(()=>tplModal(),50)})));
+    qb("send","Запустити розсилку","Бот працює просто зараз",()=>runBot("mail"))));
   const fun=h("div");
   [["Знайдено",found],["Чернетка",draft],["Надіслано",sent],["Відповіли",rep]].forEach(([n,c])=>{
     const f=h("div",{class:"fill"});f.style.width=(found?c/found*100:0)+"%";
@@ -1057,7 +1070,7 @@ async function saveSettings(map){
 }
 function vCampaign(v,L){
   v.append(pageHead("Розсилка","Прогноз листів на найближчі дні. Вирішує бот у момент запуску, тут ви керуєте чергою, лімітами й датами.",
-    btn("Спланувати автоматично","primary",()=>autoPlan(L),"cal"),btn("Очистити план","",()=>clearPlan(L))));
+    btn("Запустити розсилку зараз","primary",()=>runBot("mail"),"send"),btn("Спланувати автоматично","",()=>autoPlan(L),"cal"),btn("Очистити план","",()=>clearPlan(L))));
   const mode=setting("РЕЖИМ","схвалення");const limit=setting("ЛІМІТ_НА_ДЕНЬ","10");const fu=setting("НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","5");
   const lim=h("input",{type:"number",min:"0",value:limit,style:"width:80px"}),fuI=h("input",{type:"number",min:"0",value:fu,style:"width:80px"});
   const seg=h("div",{class:"seg"},["схвалення","авто"].map(m=>h("button",{class:/^авто/i.test(mode)===(m==="авто")?"on":"",onclick:async e=>{if(m==="авто"&&!await confirmBox("Увімкнути автоматичне надсилання?","Бот сам надсилатиме листи з вашої пошти за розкладом, без вашої перевірки.","Увімкнути"))return;if(await saveSettings({"РЕЖИМ":m})){toast("Режим: "+m);render();reloadSoon()}}},m==="схвалення"?"Схвалення":"Авто")));
@@ -1106,7 +1119,7 @@ function expand(text,o){
   return String(text||"").replace(/\{([^{}]+)\}/g,(m,k)=>map[k]!==undefined?map[k]:m);
 }
 function vReplies(v,L){
-  v.append(pageHead("Відповіді","Що відповіли компанії. Читайте розмову й відповідайте прямо звідси.",btn("Шаблони відповідей","",()=>go("templates"),"doc")));
+  v.append(pageHead("Відповіді","Що відповіли компанії. Читайте розмову й відповідайте прямо звідси.",btn("Перевірити відповіді зараз","primary",()=>runBot("track"),"mail"),btn("Шаблони відповідей","",()=>go("templates"),"doc")));
   const R=L.filter(o=>has(o,"Підсумок відповіді")||has(o,"Дата відповіді")||stage(o).replied).sort(byRepDate);
   const filt=S.rtag||"";
   const tags=["цікаво","питання","не зараз","відмова","автовідповідь","інше"];
@@ -1250,6 +1263,11 @@ function vSettings(v){
         btn("Копіювати скрипт","",()=>{navigator.clipboard.writeText(gs).then(()=>toast("Скрипт скопійовано"),()=>toast("Не вдалося скопіювати, виділіть текст вручну",true))})),
       h("details",{style:"margin-top:12px"},h("summary",{style:"cursor:pointer;font-weight:600"},"Показати скрипт"),h("pre",{class:"code"},gs)),
       h("p",{class:"hint",style:"margin-bottom:0"},"Ключ зберігається лише в цьому браузері. Скрипт працює від вашого імені: читає й змінює таблицю, читає розмови й створює чернетки або надсилає відповіді в Gmail лише за вашою командою з панелі."))));
+  const nIn=h("input",{type:"text",value:S.n8n,style:"min-width:230px"});
+  v.append(h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Запуск бота вручну"),h("p",null,"Кнопки викликають ваш n8n. Працюють, коли панель відкрито на комп'ютері з n8n, а workflow увімкнені."))),
+    h("div",{class:"card-body"},
+      h("div",{class:"switch-row"},h("div",null,h("b",null,"Адреса n8n"),h("span",{class:"hint"},"Зазвичай http://localhost:5678")),h("div",{class:"ctl"},nIn,btn("Зберегти","sm",()=>{S.n8n=nIn.value.trim()||N8N_DEFAULT;try{localStorage.setItem("warrio_n8n",S.n8n)}catch(e){}toast("Збережено")}))),
+      h("div",{class:"switch-row"},h("div",null,h("b",null,"Запустити зараз")),h("div",{class:"ctl"},btn("Розсилка","",()=>runBot("mail"),"send"),btn("Пошук компаній","",()=>runBot("find"),"users"),btn("Відповіді","",()=>runBot("track"),"mail"))))));
   v.append(settingsCard("Розсилка","Як і скільки бот пише.",[["РЕЖИМ","Режим","seg",["схвалення","авто"]],["ЛІМІТ_НА_ДЕНЬ","Ліміт на день","number"],["НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","Нагадування через, днів","number"],["АВТО_ДЛЯ_ЗНАЙДЕНИХ","Авто для знайдених пошуком","switch"]]));
   v.append(settingsCard("Пошук компаній","Де бот сам шукає нових лідів.",[["ПОШУК_УВІМКНЕНО","Пошук увімкнено","switch"],["МІСТО","Місто","text"],["ЛІМІТ_ПОШУКУ","Ліміт пошуку за запуск","number"],["ПОШУКОВІ_ЗАПИТИ","Пошукові запити","area"]]));
   v.append(settingsCard("Сервіси й профіль","Модель, адреси та підписи.",[["МОДЕЛЬ","Модель Ollama","text"],["OLLAMA_URL","Адреса Ollama","text"],["SEARXNG_URL","Адреса SearXNG","text"],["TELEGRAM_CHAT_ID","Telegram chat id","text"],["МОЄ_ІМ'Я","Моє ім'я","text"]]));
