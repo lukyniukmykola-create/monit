@@ -1058,7 +1058,7 @@ function simulate(L,days){
 const SETTING_HELP={
   "РЕЖИМ":"«схвалення» - бот лише складає чернетки. «авто» - надсилає сам.","ЛІМІТ_НА_ДЕНЬ":"Максимум листів і нагадувань за день. 0 - розсилку зупинено.",
   "НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ":"Через скільки днів без відповіді одне нагадування. 0 - вимкнено.","АВТО_ДЛЯ_ЗНАЙДЕНИХ":"У режимі «авто»: чи надсилати компаніям, знайденим пошуком.",
-  "ПОШУК_УВІМКНЕНО":"Чи бот сам шукає нові компанії.","ПОШУКОВІ_ЗАПИТИ":"Через крапку з комою.","ЛІМІТ_ПОШУКУ":"Скільки нових сайтів перевіряти за запуск.","МІСТО":"Де шукати клієнтів.",
+  "ЛИСТ_HTML":"Перший лист іде в фірмовому оформленні Warrio (шапка, переваги, кнопка демо). Вимкнено: простий текст. Нагадування завжди простим текстом.","ПОШУК_УВІМКНЕНО":"Чи бот сам шукає нові компанії.","ПОШУКОВІ_ЗАПИТИ":"Через крапку з комою.","ЛІМІТ_ПОШУКУ":"Скільки нових сайтів перевіряти за запуск.","МІСТО":"Де шукати клієнтів.",
   "МОДЕЛЬ":"Модель Ollama.","OLLAMA_URL":"Адреса Ollama.","SEARXNG_URL":"Адреса SearXNG.","TELEGRAM_CHAT_ID":"Куди бот шле підсумки.","МОЄ_ІМ'Я":"Від чийого імені листи.",
   "ПІДПИС":"Додається під кожним листом.","ФУТЕР":"Позначка комерційного листа й спосіб відмовитися.","ДЕМО":"Посилання на демо в листах.","СТИЛЬ":"Тон листів.","ОПИС_ПРОДУКТУ":"Що бот знає про Warrio. Лише правда.",
   "ШАБЛОН_ПЕРШОГО_ЛИСТА":"Зразок першого листа. Бот пише за ним, адаптуючи під компанію.","ШАБЛОН_НАГАДУВАННЯ":"Зразок нагадування.","ШАБЛОН_ВІДПОВІДІ":"Зразок для чернеток відповіді клієнту."};
@@ -1228,7 +1228,7 @@ function vLog(v,L){
 function settingsCard(title,sub,fields){
   const F={};
   const rows=fields.map(([k,lab,type,opts])=>{
-    const cur=setting(k,"");let el;
+    const cur=setting(k,type==="switch"&&opts?opts:"");let el;
     if(type==="switch"){el=h("button",{class:"sw"+(yes(cur)?" on":""),type:"button",disabled:!S.canWrite,onclick:e=>{const on=!e.currentTarget.classList.contains("on");e.currentTarget.classList.toggle("on",on);F[k].val=on?"так":"ні"}});F[k]={el,get value(){return this.val!==undefined?this.val:(yes(cur)?"так":"ні")},val:undefined}}
     else if(type==="seg"){const wrap=h("div",{class:"seg"});F[k]={el:wrap,val:undefined,get value(){return this.val!==undefined?this.val:cur}};opts.forEach(o=>wrap.append(h("button",{type:"button",class:(F[k].value===o||(o==="авто"&&/^авто/i.test(cur)))?"on":"",onclick:e=>{F[k].val=o;[...wrap.children].forEach(c=>c.classList.toggle("on",c===e.currentTarget))}},o)));el=wrap}
     else if(type==="area"){el=h("textarea",{style:"min-height:90px;width:100%"});el.value=cur;F[k]=el}
@@ -1238,7 +1238,7 @@ function settingsCard(title,sub,fields){
     return h("div",{class:"switch-row"+(col?" col":"")},h("div",null,h("b",null,lab),h("span",{class:"hint"},SETTING_HELP[k]||"")),h("div",{class:"ctl"},el))});
   const exists=fields.filter(f=>S.settings.some(s=>s["Ключ"]===f[0]));
   const save=h("button",{class:"btn primary",disabled:!S.canWrite,onclick:async ev=>{
-    const map={};fields.forEach(([k])=>{const v=F[k].value;if(v!==setting(k,""))map[k]=v});
+    const map={};fields.forEach(([k])=>{const v=F[k].value;const fd=fields.find(f=>f[0]===k);const dv=(fd[2]==="switch"&&fd[3])?fd[3]:"";if(v!==setting(k,dv))map[k]=v});
     if(!Object.keys(map).length){toast("Змін немає");return}
     ev.target.disabled=true;if(await saveSettings(map)){toast("Збережено");reloadSoon()}ev.target.disabled=false}},"Зберегти");
   return h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,title),h("p",null,sub))),h("div",{class:"card-body"},rows),h("div",{class:"savebar"},S.canWrite?"":h("span",{class:"hint"},"Редагування доступне після підключення запису"),save));
@@ -1268,7 +1268,7 @@ function vSettings(v){
     h("div",{class:"card-body"},
       h("div",{class:"switch-row"},h("div",null,h("b",null,"Адреса n8n"),h("span",{class:"hint"},"Зазвичай http://localhost:5678")),h("div",{class:"ctl"},nIn,btn("Зберегти","sm",()=>{S.n8n=nIn.value.trim()||N8N_DEFAULT;try{localStorage.setItem("warrio_n8n",S.n8n)}catch(e){}toast("Збережено")}))),
       h("div",{class:"switch-row"},h("div",null,h("b",null,"Запустити зараз")),h("div",{class:"ctl"},btn("Розсилка","",()=>runBot("mail"),"send"),btn("Пошук компаній","",()=>runBot("find"),"users"),btn("Відповіді","",()=>runBot("track"),"mail"))))));
-  v.append(settingsCard("Розсилка","Як і скільки бот пише.",[["РЕЖИМ","Режим","seg",["схвалення","авто"]],["ЛІМІТ_НА_ДЕНЬ","Ліміт на день","number"],["НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","Нагадування через, днів","number"],["АВТО_ДЛЯ_ЗНАЙДЕНИХ","Авто для знайдених пошуком","switch"]]));
+  v.append(settingsCard("Розсилка","Як і скільки бот пише.",[["РЕЖИМ","Режим","seg",["схвалення","авто"]],["ЛІМІТ_НА_ДЕНЬ","Ліміт на день","number"],["НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","Нагадування через, днів","number"],["АВТО_ДЛЯ_ЗНАЙДЕНИХ","Авто для знайдених пошуком","switch"],["ЛИСТ_HTML","Красиве HTML-оформлення першого листа","switch","так"]]));
   v.append(settingsCard("Пошук компаній","Де бот сам шукає нових лідів.",[["ПОШУК_УВІМКНЕНО","Пошук увімкнено","switch"],["МІСТО","Місто","text"],["ЛІМІТ_ПОШУКУ","Ліміт пошуку за запуск","number"],["ПОШУКОВІ_ЗАПИТИ","Пошукові запити","area"]]));
   v.append(settingsCard("Сервіси й профіль","Модель, адреси та підписи.",[["МОДЕЛЬ","Модель Ollama","text"],["OLLAMA_URL","Адреса Ollama","text"],["SEARXNG_URL","Адреса SearXNG","text"],["TELEGRAM_CHAT_ID","Telegram chat id","text"],["МОЄ_ІМ'Я","Моє ім'я","text"]]));
 }
