@@ -1,15 +1,15 @@
 /**
- * Warrio бот-панель, версія 2: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
+ * Warrio бот-панель, версія 3: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
  *
  * Як підключити:
  *  1. Розширення -> Apps Script, видаліть увесь код і вставте цей.
  *  2. У рядку KEY нижче замініть текст на свій довгий випадковий ключ.
  *  3. Розгорнути -> Нове розгортання -> Веб-застосунок: виконувати від мене, доступ - усі.
- *  4. Дозвольте доступ (таблиця, Gmail). URL (закінчується на /exec) і ключ вставте в панель.
+ *  4. Дозвольте доступ (таблиця, Gmail, перегляд сайтів). URL (закінчується на /exec) і ключ вставте в панель.
  * Якщо змінюєте код пізніше: Розгорнути -> Керувати розгортаннями -> Редагувати -> Нова версія.
  */
 const KEY = 'ЗАМІНІТЬ-НА-ВАШ-ДОВГИЙ-КЛЮЧ';
-const VERSION = 2;
+const VERSION = 3;
 const SHEET_LEADS = 'Ліди';
 const SHEET_SETTINGS = 'Налаштування';
 const SHEET_TEMPLATES = 'Шаблони';
@@ -97,8 +97,9 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents);
     if (b.key !== KEY) return reply_({ ok: false, error: 'Невірний ключ' });
-    lock.waitLock(25000);
     const a = b.action;
+    if (a === 'scanSite') return reply_(scanSite_(b.url));
+    lock.waitLock(25000);
     if (a === 'addLeads') return reply_(addLeads_(b.leads || []));
     if (a === 'updateLeads') return reply_(updateLeads_(b.ids || [], b.fields || {}));
     if (a === 'deleteLeads') return reply_(deleteLeads_(b.ids || []));
@@ -109,6 +110,7 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send));
     return reply_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
@@ -288,4 +290,161 @@ function sendOrDraft_(threadId, body, send) {
   if (send) m.reply(body); else m.createDraftReply(body);
   journal_(send ? 'Відповідь надіслано' : 'Чернетку відповіді створено', m.getFrom() + ' · ' + m.getSubject());
   return { ok: true };
+}
+
+/* ---------- v3: лист з картки ліда і пошук контактів на сайті ---------- */
+// Страховка: скільки листів максимум можна надіслати з панелі за добу (на випадок витоку ключа).
+const MANUAL_SEND_MAX = 40;
+
+function validEmail_(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim()); }
+
+function manualSentToday_() {
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_JOURNAL);
+    if (!sh || sh.getLastRow() < 2) return 0;
+    const n = Math.min(sh.getLastRow() - 1, 300);
+    const v = sh.getRange(sh.getLastRow() - n + 1, 1, n, 2).getDisplayValues();
+    const t = today_();
+    let c = 0;
+    v.forEach(function (r) { if (String(r[0]).indexOf(t) === 0 && String(r[1]).indexOf('Лист надіслано') === 0) c++; });
+    return c;
+  } catch (e) { return 0; }
+}
+
+// Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
+function sendLead_(id, subject, body, send) {
+  subject = String(subject || '').trim();
+  body = String(body || '').trim();
+  if (!subject) return { ok: false, error: 'Порожня тема листа' };
+  if (body.length < 10) return { ok: false, error: 'Занадто короткий текст листа' };
+  const T = ensureLeads_();
+  const iId = T.head.indexOf('id');
+  const idx = T.rows.findIndex(function (r) { return String(r[iId]) === String(id); });
+  if (idx < 0) return { ok: false, error: 'Ліда не знайдено' };
+  const o = toObj_(T.head, T.rows[idx]);
+  const to = String(o['Email'] || '').trim();
+  if (!validEmail_(to)) return { ok: false, error: 'У ліда немає коректного email' };
+  const st = String(o['Статус'] || '').trim();
+  if (st === 'Не писати') return { ok: false, error: 'Лід позначений «Не писати»' };
+  if (st === 'Відповів') return { ok: false, error: 'Лід уже відповів: пишіть у розділі «Відповіді»' };
+  if (send && manualSentToday_() >= MANUAL_SEND_MAX) {
+    return { ok: false, error: 'Досягнуто страховий ліміт ' + MANUAL_SEND_MAX + ' листів на добу з панелі' };
+  }
+  // стара чернетка бота для цього ліда більше не потрібна
+  if (/^чернет/i.test(st) && o['Тема']) {
+    try {
+      GmailApp.getDrafts().forEach(function (d) {
+        try {
+          const dm = d.getMessage();
+          if (dm.getTo().toLowerCase().indexOf(to.toLowerCase()) >= 0 && dm.getSubject() === o['Тема']) d.deleteDraft();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  const draft = GmailApp.createDraft(to, subject, body);
+  const msg = send ? draft.send() : draft.getMessage();
+  const th = msg.getThread();
+  const set = {
+    'Статус': send ? 'Надіслано' : 'Чернетка',
+    'Тема': subject,
+    'Текст': body,
+    'Дата листа': today_(),
+    'Message ID': msg.getId(),
+    'Thread ID': th.getId(),
+    'Лог бота': today_() + (send ? ': надіслано з панелі' : ': чернетку створено з панелі')
+  };
+  Object.keys(set).forEach(function (k) {
+    const c = T.head.indexOf(k);
+    if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
+  });
+  journal_(send ? 'Лист надіслано' : 'Чернетку створено', (o['Компанія'] || '') + ' · ' + to + ' · ' + subject);
+  return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId() };
+}
+
+function normUrl_(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.replace(/#.*$/, '');
+}
+function hostOf_(u) {
+  const m = String(u).match(/^https?:\/\/([^\/?:#]+)/i);
+  return m ? m[1].toLowerCase() : '';
+}
+function badHost_(h) {
+  return !h || h.indexOf('.') < 0 || /^(localhost|.*\.local|.*\.internal)$/.test(h) || /^\d{1,3}(\.\d{1,3}){3}$/.test(h);
+}
+function cfDecode_(hex) {
+  try {
+    const k = parseInt(hex.substr(0, 2), 16);
+    let s = '';
+    for (let i = 2; i < hex.length; i += 2) s += String.fromCharCode(parseInt(hex.substr(i, 2), 16) ^ k);
+    return s;
+  } catch (e) { return ''; }
+}
+function cleanTitle_(t) {
+  t = String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+  const part = t.split(/\s[|–—\-:]{1,2}\s|\s\|\s/)[0].trim();
+  return (part || t).slice(0, 80);
+}
+
+// Читає головну й сторінки контактів сайту, повертає email і телефони. Нічого не записує.
+function scanSite_(url) {
+  url = normUrl_(url);
+  const host = hostOf_(url);
+  if (badHost_(host)) return { ok: false, error: 'Некоректна адреса сайту' };
+  const base = url.match(/^https?:\/\/[^\/?#]+/i)[0];
+  const list = [url];
+  ['/contacts', '/contact', '/kontakty', '/kontakti', '/about', '/pro-nas'].forEach(function (p) {
+    if (list.indexOf(base + p) < 0) list.push(base + p);
+  });
+  const reqs = list.map(function (u) {
+    return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WarrioBot/1.0)' } };
+  });
+  let res = [];
+  try { res = UrlFetchApp.fetchAll(reqs); } catch (e) { return { ok: false, error: 'Сайт не відповідає: ' + String(e).slice(0, 120) }; }
+  const emails = {}, phones = {};
+  let title = '', pages = 0;
+  res.forEach(function (r) {
+    let code = 0, html = '';
+    try { code = r.getResponseCode(); html = r.getContentText() || ''; } catch (e) { return; }
+    if (code !== 200 || !html) return;
+    pages++;
+    html = html.slice(0, 400000);
+    if (!title) {
+      const og = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i);
+      const tt = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      title = cleanTitle_(og ? og[1] : (tt ? tt[1] : ''));
+    }
+    const found = [];
+    (html.match(/mailto:([^"'?\s>]+)/gi) || []).forEach(function (m) { found.push(decodeURIComponent(m.slice(7))); });
+    (html.match(/data-cfemail=["']([0-9a-f]+)["']/gi) || []).forEach(function (m) {
+      found.push(cfDecode_(m.replace(/data-cfemail=["']/i, '').replace(/["']/g, '')));
+    });
+    const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+    (text.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g) || []).forEach(function (m) { found.push(m); });
+    found.forEach(function (e) {
+      e = String(e).toLowerCase().replace(/[.,;:]+$/, '').trim();
+      if (!validEmail_(e)) return;
+      if (/\.(png|jpe?g|gif|webp|svg|css|js|ico|woff2?)$/.test(e)) return;
+      if (/(sentry|wixpress|example\.|domain\.com|email\.com|yourdomain|your-domain|test\.com|schema\.org|w3\.org)/.test(e)) return;
+      emails[e] = true;
+    });
+    (html.match(/tel:([+\d()\-\s.]+)/gi) || []).concat(text.match(/(?:\+?38)?[\s\-.(]*0[\d\s\-.()]{8,14}\d/g) || []).forEach(function (m) {
+      let d = String(m).replace(/\D/g, '');
+      if (d.length === 12 && d.indexOf('380') === 0) d = d.slice(2);
+      if (d.length === 10 && d.charAt(0) === '0') phones['+38' + d] = true;
+    });
+  });
+  const root = host.replace(/^www\./, '');
+  const rank = function (e) {
+    const d = e.split('@')[1];
+    let s = (d === root || root.indexOf(d) >= 0 || d.indexOf(root) >= 0) ? 0 : 10;
+    if (/^(info|office|sales|zakaz|contact|mail|hello|market)/.test(e)) s -= 1;
+    return s;
+  };
+  const em = Object.keys(emails).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 6);
+  const ph = Object.keys(phones).slice(0, 4);
+  if (!pages) return { ok: false, error: 'Сайт недоступний або не відкрився' };
+  return { ok: true, url: url, host: root, title: title, emails: em, phones: ph, pages: pages };
 }

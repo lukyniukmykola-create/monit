@@ -268,6 +268,96 @@ html[data-theme="dark"] .banner{color:var(--amber)}
   .step{grid-template-columns:78px 1fr 86px}.drawer{top:0;height:100vh;border-radius:0;width:100%}
   .mobile-nav{display:block;width:100%;font-size:12px;color:var(--muted)}
 }
+
+/* ===== v3: розсилка з картки, пошук лідів, мобільна версія ===== */
+.row-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;opacity:0;transition:opacity .15s}
+tr.row:hover .row-actions,.job:hover .row-actions,.row-actions:focus-within,tr.row.sel .row-actions{opacity:1}
+@media (hover:none){.row-actions{opacity:1}}
+.ra-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--glass-edge);background:var(--panel);display:grid;place-items:center;color:var(--muted);padding:0;transition:transform .2s var(--spring),background .15s,color .15s}
+.ra-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ra-btn:hover{transform:translateY(-2px) scale(1.08);background:var(--tint);color:var(--violet)}
+.ra-btn.main{background:var(--violet);color:#fff;border-color:var(--violet)}
+.ra-btn.main:hover{background:var(--violet2);color:#fff}
+.job .row-actions{margin-top:8px;justify-content:flex-start;opacity:1}
+td.ra{width:1%;white-space:nowrap;padding-right:14px}
+.chips-bar{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px 2px}
+.fchip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 8px 6px 13px;font-size:12.5px;font-weight:600;color:var(--muted);display:inline-flex;gap:8px;align-items:center;transition:background .15s,color .15s}
+.fchip i{font-style:normal;background:rgba(120,110,170,.14);border-radius:999px;padding:0 8px;font-size:11px;min-width:22px;text-align:center;line-height:20px}
+.fchip:hover{color:var(--ink)}
+.fchip.on{background:var(--tint);color:var(--ink);border-color:transparent}
+.fchip.on i{background:var(--violet);color:#fff}
+/* пошук лідів */
+.find-item{display:grid;grid-template-columns:38px minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;margin-bottom:8px;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.38));box-shadow:inset 0 1.5px 0 #fff,0 0 0 1px rgba(255,255,255,.55);transition:transform .3s var(--spring)}
+html[data-theme="dark"] .find-item{background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.find-item.fresh{box-shadow:inset 0 1.5px 0 #fff,0 0 0 2px rgba(106,82,245,.4)}
+html[data-theme="dark"] .find-item.fresh{box-shadow:0 0 0 2px rgba(124,92,255,.55)}
+.find-item:hover{transform:translateY(-1px)}
+.fi-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cchips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.cchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px;border-radius:999px;background:var(--field);color:var(--ink);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cchip svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cchip:hover{background:var(--tint)}
+.cchip.warn{background:var(--amber-bg);color:#b27300}
+html[data-theme="dark"] .cchip.warn{color:var(--amber)}
+.found-row{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.found-row:first-child{border-top:0}
+.found-row input[type=text],.found-row input[type=email],.found-row select{width:100%}
+.found-row small{display:block;margin-top:3px}
+.found-row.dup{opacity:.6}
+/* редактор листа */
+.compose-to{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.cwarn{border-radius:14px;padding:9px 13px;margin-bottom:10px;font-size:12.5px;background:var(--amber-bg);color:#8a5a00}
+html[data-theme="dark"] .cwarn{color:var(--amber)}
+.cwarn.bad{background:var(--red-bg);color:var(--red)}
+.cprev{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13.5px;max-height:240px;overflow:auto;word-break:break-word}
+.progress{height:8px;border-radius:999px;background:var(--soft);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--violet2));transition:width .3s}
+.picks{display:grid;gap:4px;margin-top:4px}
+.pick{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
+.modal-foot .hint{align-self:center}
+/* картка ліда */
+.lead-links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.journey{display:flex;align-items:center;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.jstep{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 10px;border-radius:999px;background:var(--field)}
+.jstep svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.jstep.on{background:var(--green-bg);color:var(--green)}
+.jline{width:12px;height:2px;background:var(--line);border-radius:2px}
+.jline.on{background:var(--green)}
+.drawer-foot{position:sticky;bottom:0;margin:14px -22px -22px;padding:14px 22px;display:flex;gap:8px;flex-wrap:wrap;background:var(--panel);border-top:1px solid var(--line)}
+/* завантаження */
+.skel{border-radius:18px;background:linear-gradient(90deg,var(--field),rgba(255,255,255,.3),var(--field));background-size:200% 100%;animation:sk 1.2s linear infinite;height:96px;margin-bottom:12px}
+@keyframes sk{to{background-position:-200% 0}}
+.mdot,.bottom-nav{display:none}
+@media (max-width:1100px){.find-item{grid-template-columns:38px minmax(0,1fr)}.find-item .cchips,.find-item .fi-actions{grid-column:2;justify-content:flex-start}}
+@media (max-width:860px){
+  .sidebar #nav1{display:none}
+  .sidebar{justify-content:space-between}
+  .mdot{display:inline-block}
+  .bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:8px;right:8px;bottom:8px;z-index:40;padding:6px;gap:2px;border-radius:22px;background:var(--glass-strong);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--glass-edge);box-shadow:0 14px 40px rgba(30,20,80,.28),var(--spec)}
+  .bottom-nav .nav-btn{flex-direction:column;gap:3px;padding:7px 2px;min-height:48px;justify-content:center;font-size:10.5px;text-align:center;border-radius:16px}
+  .bottom-nav .nav-btn span.t{display:block}
+  .bottom-nav .nav-btn svg{width:20px;height:20px}
+  .page{padding-bottom:104px}
+  .toast-wrap{bottom:88px}
+  .hm{display:none}
+  .user{padding:3px}
+  .user .avatar{display:grid}
+  .found-row{grid-template-columns:22px minmax(0,1fr)}
+  .found-row>*:nth-child(3),.found-row>*:nth-child(4){grid-column:2}
+  .row-actions{opacity:1}
+  .toolbar .grow{min-width:100%}
+  .page-head .actions{margin-left:0;width:100%}
+  .modal{max-height:94vh;border-radius:22px}
+  .overlay{padding:10px}
+  .modal-foot .btn{flex:1;justify-content:center}
+  .compose-to{grid-template-columns:1fr}
+}
+
+/* поля не вилазять за край картки й модалок */
+.form-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.drawer input:not([type=checkbox]):not([type=radio]),.drawer select,.modal input:not([type=checkbox]):not([type=radio]),.modal select{width:100%}
+.align-start{align-items:start}
+
 </style>
 </head>
 <body>
@@ -292,6 +382,7 @@ html[data-theme="dark"] .banner{color:var(--amber)}
     <header class="topbar">
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsearch" placeholder="Пошук лідів: назва, ніша, email, телефон…" autocomplete="off"><div class="sresults" id="sres"></div></div>
       <div class="top-actions">
+        <i class="dot mdot" id="mdot" title="Стан підключення"></i>
         <button class="icon-btn" id="theme" title="Тема"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
         <button class="icon-btn" id="reload" title="Оновити з таблиці"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
         <div class="user"><div class="avatar" id="avatar">М</div><div><b id="uname">Микола</b><small>Власник</small></div></div>
@@ -302,21 +393,22 @@ html[data-theme="dark"] .banner{color:var(--amber)}
   </div>
 </div>
 
+<nav class="bottom-nav" id="nav4" aria-label="Основні розділи"></nav>
 <div class="overlay" id="ov"></div>
 <aside class="drawer" id="drawer"></aside>
 <div class="toast-wrap" id="toasts"></div>
 <script type="text/plain" id="gs-src">/**
- * Warrio бот-панель, версія 2: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
+ * Warrio бот-панель, версія 3: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
  *
  * Як підключити:
  *  1. Розширення -> Apps Script, видаліть увесь код і вставте цей.
  *  2. У рядку KEY нижче замініть текст на свій довгий випадковий ключ.
  *  3. Розгорнути -> Нове розгортання -> Веб-застосунок: виконувати від мене, доступ - усі.
- *  4. Дозвольте доступ (таблиця, Gmail). URL (закінчується на /exec) і ключ вставте в панель.
+ *  4. Дозвольте доступ (таблиця, Gmail, перегляд сайтів). URL (закінчується на /exec) і ключ вставте в панель.
  * Якщо змінюєте код пізніше: Розгорнути -> Керувати розгортаннями -> Редагувати -> Нова версія.
  */
 const KEY = 'ЗАМІНІТЬ-НА-ВАШ-ДОВГИЙ-КЛЮЧ';
-const VERSION = 2;
+const VERSION = 3;
 const SHEET_LEADS = 'Ліди';
 const SHEET_SETTINGS = 'Налаштування';
 const SHEET_TEMPLATES = 'Шаблони';
@@ -404,8 +496,9 @@ function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents);
     if (b.key !== KEY) return reply_({ ok: false, error: 'Невірний ключ' });
-    lock.waitLock(25000);
     const a = b.action;
+    if (a === 'scanSite') return reply_(scanSite_(b.url));
+    lock.waitLock(25000);
     if (a === 'addLeads') return reply_(addLeads_(b.leads || []));
     if (a === 'updateLeads') return reply_(updateLeads_(b.ids || [], b.fields || {}));
     if (a === 'deleteLeads') return reply_(deleteLeads_(b.ids || []));
@@ -416,6 +509,7 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send));
     return reply_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
@@ -596,6 +690,163 @@ function sendOrDraft_(threadId, body, send) {
   journal_(send ? 'Відповідь надіслано' : 'Чернетку відповіді створено', m.getFrom() + ' · ' + m.getSubject());
   return { ok: true };
 }
+
+/* ---------- v3: лист з картки ліда і пошук контактів на сайті ---------- */
+// Страховка: скільки листів максимум можна надіслати з панелі за добу (на випадок витоку ключа).
+const MANUAL_SEND_MAX = 40;
+
+function validEmail_(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim()); }
+
+function manualSentToday_() {
+  try {
+    const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_JOURNAL);
+    if (!sh || sh.getLastRow() < 2) return 0;
+    const n = Math.min(sh.getLastRow() - 1, 300);
+    const v = sh.getRange(sh.getLastRow() - n + 1, 1, n, 2).getDisplayValues();
+    const t = today_();
+    let c = 0;
+    v.forEach(function (r) { if (String(r[0]).indexOf(t) === 0 && String(r[1]).indexOf('Лист надіслано') === 0) c++; });
+    return c;
+  } catch (e) { return 0; }
+}
+
+// Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
+function sendLead_(id, subject, body, send) {
+  subject = String(subject || '').trim();
+  body = String(body || '').trim();
+  if (!subject) return { ok: false, error: 'Порожня тема листа' };
+  if (body.length < 10) return { ok: false, error: 'Занадто короткий текст листа' };
+  const T = ensureLeads_();
+  const iId = T.head.indexOf('id');
+  const idx = T.rows.findIndex(function (r) { return String(r[iId]) === String(id); });
+  if (idx < 0) return { ok: false, error: 'Ліда не знайдено' };
+  const o = toObj_(T.head, T.rows[idx]);
+  const to = String(o['Email'] || '').trim();
+  if (!validEmail_(to)) return { ok: false, error: 'У ліда немає коректного email' };
+  const st = String(o['Статус'] || '').trim();
+  if (st === 'Не писати') return { ok: false, error: 'Лід позначений «Не писати»' };
+  if (st === 'Відповів') return { ok: false, error: 'Лід уже відповів: пишіть у розділі «Відповіді»' };
+  if (send && manualSentToday_() >= MANUAL_SEND_MAX) {
+    return { ok: false, error: 'Досягнуто страховий ліміт ' + MANUAL_SEND_MAX + ' листів на добу з панелі' };
+  }
+  // стара чернетка бота для цього ліда більше не потрібна
+  if (/^чернет/i.test(st) && o['Тема']) {
+    try {
+      GmailApp.getDrafts().forEach(function (d) {
+        try {
+          const dm = d.getMessage();
+          if (dm.getTo().toLowerCase().indexOf(to.toLowerCase()) >= 0 && dm.getSubject() === o['Тема']) d.deleteDraft();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+  const draft = GmailApp.createDraft(to, subject, body);
+  const msg = send ? draft.send() : draft.getMessage();
+  const th = msg.getThread();
+  const set = {
+    'Статус': send ? 'Надіслано' : 'Чернетка',
+    'Тема': subject,
+    'Текст': body,
+    'Дата листа': today_(),
+    'Message ID': msg.getId(),
+    'Thread ID': th.getId(),
+    'Лог бота': today_() + (send ? ': надіслано з панелі' : ': чернетку створено з панелі')
+  };
+  Object.keys(set).forEach(function (k) {
+    const c = T.head.indexOf(k);
+    if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
+  });
+  journal_(send ? 'Лист надіслано' : 'Чернетку створено', (o['Компанія'] || '') + ' · ' + to + ' · ' + subject);
+  return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId() };
+}
+
+function normUrl_(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  return u.replace(/#.*$/, '');
+}
+function hostOf_(u) {
+  const m = String(u).match(/^https?:\/\/([^\/?:#]+)/i);
+  return m ? m[1].toLowerCase() : '';
+}
+function badHost_(h) {
+  return !h || h.indexOf('.') < 0 || /^(localhost|.*\.local|.*\.internal)$/.test(h) || /^\d{1,3}(\.\d{1,3}){3}$/.test(h);
+}
+function cfDecode_(hex) {
+  try {
+    const k = parseInt(hex.substr(0, 2), 16);
+    let s = '';
+    for (let i = 2; i < hex.length; i += 2) s += String.fromCharCode(parseInt(hex.substr(i, 2), 16) ^ k);
+    return s;
+  } catch (e) { return ''; }
+}
+function cleanTitle_(t) {
+  t = String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+  const part = t.split(/\s[|–—\-:]{1,2}\s|\s\|\s/)[0].trim();
+  return (part || t).slice(0, 80);
+}
+
+// Читає головну й сторінки контактів сайту, повертає email і телефони. Нічого не записує.
+function scanSite_(url) {
+  url = normUrl_(url);
+  const host = hostOf_(url);
+  if (badHost_(host)) return { ok: false, error: 'Некоректна адреса сайту' };
+  const base = url.match(/^https?:\/\/[^\/?#]+/i)[0];
+  const list = [url];
+  ['/contacts', '/contact', '/kontakty', '/kontakti', '/about', '/pro-nas'].forEach(function (p) {
+    if (list.indexOf(base + p) < 0) list.push(base + p);
+  });
+  const reqs = list.map(function (u) {
+    return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WarrioBot/1.0)' } };
+  });
+  let res = [];
+  try { res = UrlFetchApp.fetchAll(reqs); } catch (e) { return { ok: false, error: 'Сайт не відповідає: ' + String(e).slice(0, 120) }; }
+  const emails = {}, phones = {};
+  let title = '', pages = 0;
+  res.forEach(function (r) {
+    let code = 0, html = '';
+    try { code = r.getResponseCode(); html = r.getContentText() || ''; } catch (e) { return; }
+    if (code !== 200 || !html) return;
+    pages++;
+    html = html.slice(0, 400000);
+    if (!title) {
+      const og = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i);
+      const tt = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      title = cleanTitle_(og ? og[1] : (tt ? tt[1] : ''));
+    }
+    const found = [];
+    (html.match(/mailto:([^"'?\s>]+)/gi) || []).forEach(function (m) { found.push(decodeURIComponent(m.slice(7))); });
+    (html.match(/data-cfemail=["']([0-9a-f]+)["']/gi) || []).forEach(function (m) {
+      found.push(cfDecode_(m.replace(/data-cfemail=["']/i, '').replace(/["']/g, '')));
+    });
+    const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
+    (text.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g) || []).forEach(function (m) { found.push(m); });
+    found.forEach(function (e) {
+      e = String(e).toLowerCase().replace(/[.,;:]+$/, '').trim();
+      if (!validEmail_(e)) return;
+      if (/\.(png|jpe?g|gif|webp|svg|css|js|ico|woff2?)$/.test(e)) return;
+      if (/(sentry|wixpress|example\.|domain\.com|email\.com|yourdomain|your-domain|test\.com|schema\.org|w3\.org)/.test(e)) return;
+      emails[e] = true;
+    });
+    (html.match(/tel:([+\d()\-\s.]+)/gi) || []).concat(text.match(/(?:\+?38)?[\s\-.(]*0[\d\s\-.()]{8,14}\d/g) || []).forEach(function (m) {
+      let d = String(m).replace(/\D/g, '');
+      if (d.length === 12 && d.indexOf('380') === 0) d = d.slice(2);
+      if (d.length === 10 && d.charAt(0) === '0') phones['+38' + d] = true;
+    });
+  });
+  const root = host.replace(/^www\./, '');
+  const rank = function (e) {
+    const d = e.split('@')[1];
+    let s = (d === root || root.indexOf(d) >= 0 || d.indexOf(root) >= 0) ? 0 : 10;
+    if (/^(info|office|sales|zakaz|contact|mail|hello|market)/.test(e)) s -= 1;
+    return s;
+  };
+  const em = Object.keys(emails).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 6);
+  const ph = Object.keys(phones).slice(0, 4);
+  if (!pages) return { ok: false, error: 'Сайт недоступний або не відкрився' };
+  return { ok: true, url: url, host: root, title: title, emails: em, phones: ph, pages: pages };
+}
 </script>
 <script>
 "use strict";
@@ -608,6 +859,7 @@ const MANUAL_STATUSES=["Новий","Пауза","Не писати","Надіс
 const PRIORITIES=["Високий","Середній","Низький"];
 const TPL_TYPES=["Відповідь","Перший лист","Нагадування","Інше"];
 const PAGE_SIZE=60;
+const GS_LATEST=3;
 const BOTS={mail:{path:"warrio-run-1-4d979f7e65163513",name:"Розсилка листів"},find:{path:"warrio-run-2-f387159c1f58bc97",name:"Пошук компаній"},track:{path:"warrio-run-3-109419522cefb2f7",name:"Відповіді та відстеження"}};
 const N8N_DEFAULT="http://localhost:5678";
 /* ================= утиліти ================= */
@@ -648,7 +900,11 @@ const IC={
   pause:'<path d="M8 5v14M16 5v14"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="m9 6 6 6-6 6"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
-  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  check:'<path d="m5 12 5 5 9-10"/>'
 };
 const ico=(k,cls)=>h("span",{html:'<svg viewBox="0 0 24 24" style="width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">'+IC[k]+'</svg>',style:"display:inline-block;width:100%;height:100%"});
 function svg(k){return h("span",{html:'<svg viewBox="0 0 24 24">'+IC[k]+'</svg>',style:"display:contents"})}
@@ -697,10 +953,16 @@ const yes=v=>/^(так|yes|true|1|\+)$/i.test(norm(v));
 const prRank=p=>({"високий":0,"середній":1,"низький":2})[norm(p).toLowerCase()]??3;
 /* ================= дані ================= */
 async function load(auto){
-  if(S.loading)return;S.loading=true;const prev=S.sig;
+  if(S.loading){if(!auto)S.again=true;return S.loadP}
+  S.loadP=loadOnce(auto);await S.loadP;
+  if(S.again){S.again=false;return load()}
+}
+async function loadOnce(auto){
+  S.loading=true;const prev=S.sig;
   try{
     if(S.api){
-      const r=await fetch(S.api+(S.api.includes("?")?"&":"?")+"key="+encodeURIComponent(S.key)+"&_="+Date.now());
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
+      const r=await fetch(S.api+(S.api.includes("?")?"&":"?")+"key="+encodeURIComponent(S.key)+"&_="+Date.now(),{signal:ctl.signal}).finally(()=>clearTimeout(tm));
       const j=await r.json();
       if(!j.ok)throw new Error(j.error||"помилка скрипта");
       S.leads=j.leads;S.settings=j.settings;S.templates=j.templates||[];S.journal=j.journal||[];S.me=j.me||"";S.today=j.today||"";S.version=j.version||1;S.canWrite=true;S.ok=true;
@@ -710,10 +972,10 @@ async function load(auto){
       const [L,St,T,J]=await Promise.all([g("Ліди"),g("Налаштування").catch(()=>[]),g("Шаблони").catch(()=>[]),g("Журнал панелі").catch(()=>[])]);
       S.leads=L;S.settings=St;S.templates=T.filter(x=>x["id"]);S.journal=J.slice(-80).reverse();S.canWrite=false;S.ok=true;S.version=0;
     }
-    setBanner(S.api&&S.version<2?"Скрипт у таблиці застарів (v"+S.version+"). Оновіть його з вкладки «Налаштування», інакше шаблони, розмови й планувальник не працюватимуть.":"",false);
+    setBanner(S.api&&S.version<2?"Скрипт у таблиці застарів (v"+S.version+"). Оновіть його з вкладки «Налаштування», інакше шаблони, розмови й планувальник не працюватимуть.":(S.api&&S.version<GS_LATEST?"Є нова версія скрипта (v"+GS_LATEST+"): вона дозволяє писати листи прямо з панелі й шукати email на сайтах. Оновіть її у «Налаштуваннях → Підключення».":""),false);
   }catch(e){
     S.ok=false;
-    setBanner("Не вдалося прочитати таблицю: "+e.message+(S.api?". Перевірте URL і ключ у «Налаштуваннях».":". Відкрийте доступ «усі, хто має посилання → читач» або підключіть запис у «Налаштуваннях»."),true);
+    setBanner("Не вдалося прочитати таблицю: "+(e.name==="AbortError"?"скрипт не відповів за 45 с":e.message)+(S.api?". Перевірте URL і ключ у «Налаштуваннях».":". Відкрийте доступ «усі, хто має посилання → читач» або підключіть запис у «Налаштуваннях»."),true);
   }
   S.loading=false;
   S.sig=JSON.stringify([S.leads,S.settings,S.templates,S.journal,S.ok,S.canWrite]);
@@ -726,20 +988,23 @@ async function load(auto){
 }
 function setBanner(msg,bad){const b=$("banner");b.textContent=msg;b.className="banner"+(msg?" on":"")+(bad?" bad":"")}
 function paintConn(){
-  $("dot").className="dot"+(S.ok?(S.canWrite?" ok":""):" bad");
+  const dc=(S.ok?(S.canWrite?" ok":""):" bad");$("dot").className="dot"+dc;$("mdot").className="dot mdot"+dc;
   $("conntxt").textContent=!S.ok?"Немає зв'язку з таблицею":S.canWrite?"Запис підключено":"Лише читання";
   $("upd").textContent=S.upd?"оновлено "+S.upd.toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"}):"";
   $("sheetlink").href="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
   const nm=setting("МОЄ_ІМ'Я","")||"Микола Лукинюк";$("uname").textContent=nm.split(" ")[0];$("avatar").textContent=initials(nm);
 }
-async function api(action,payload){
-  if(!S.canWrite){toast("Запис не підключено: Налаштування → Підключення",true);throw new Error("no write")}
-  if(S.version<2&&action!=="setSetting"&&action!=="updateLeads"&&action!=="deleteLeads"){toast("Оновіть скрипт у таблиці до версії 2 (Налаштування → Підключення)",true);throw new Error("old script")}
-  let r;
-  try{r=await fetch(S.api,{method:"POST",body:JSON.stringify(Object.assign({key:S.key,action},payload))})}
-  catch(e){toast("Немає зв'язку зі скриптом",true);throw e}
-  let j;try{j=await r.json()}catch(e){toast("Скрипт відповів не так, як очікувалось",true);throw e}
-  if(!j.ok){toast(j.error||"Помилка запису",true);throw new Error(j.error)}
+async function api(action,payload,quiet){
+  const say=(m,e)=>{if(!quiet)toast(m,e)};
+  if(!S.canWrite){say("Запис не підключено: Налаштування → Підключення",true);throw new Error("no write")}
+  if((action==="sendLead"||action==="scanSite")&&S.version<3){say("Оновіть скрипт у таблиці до версії 3 (Налаштування → Підключення)",true);throw new Error("old script")}
+  if(S.version<2&&action!=="setSetting"&&action!=="updateLeads"&&action!=="deleteLeads"){say("Оновіть скрипт у таблиці до версії 2 (Налаштування → Підключення)",true);throw new Error("old script")}
+  let r;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),action==="scanSite"?60000:90000);
+  try{r=await fetch(S.api,{method:"POST",body:JSON.stringify(Object.assign({key:S.key,action},payload)),signal:ctl.signal})}
+  catch(e){clearTimeout(tm);say(e.name==="AbortError"?"Скрипт відповідає надто довго, спробуйте ще раз":"Немає зв'язку зі скриптом",true);throw e}
+  clearTimeout(tm);
+  let j;try{j=await r.json()}catch(e){say("Скрипт відповів не так, як очікувалось",true);throw e}
+  if(!j.ok){say(j.error||"Помилка запису",true);throw new Error(j.error||"Помилка запису")}
   return j;
 }
 async function runBot(k){
@@ -748,35 +1013,42 @@ async function runBot(k){
     find:"Бот пошукає нові компанії й додасть їх у таблицю (якщо пошук увімкнено в налаштуваннях). Запустити?",track:"Бот перевірить Gmail: надіслані, відповіді, повернені листи. Запустити?"}[k];
   if(!await confirmBox("Запустити: "+b.name,msg,"Запустити"))return;
   try{
+    const before=S.leads.length;let told=0;
     await fetch(S.n8n.replace(/\/$/,"")+"/webhook/"+b.path,{method:"POST",mode:"no-cors",body:"{}"});
-    toast("Запущено: "+b.name+". Результат з'явиться в таблиці за хвилину-дві");
-    [15000,45000,90000].forEach(t=>setTimeout(()=>load(true),t));
+    toast("Запит надіслано в n8n: "+b.name+". Браузер не бачить відповіді n8n, тому результат покажу, щойно він з'явиться в таблиці");
+    [15000,45000,90000,150000].forEach(t=>setTimeout(async()=>{await load(true);
+      if(k==="find"){const d=S.leads.length-before;if(d>told){told=d;toast("Пошук знайшов нових лідів: "+d)}}},t));
   }catch(e){toast("Не вдалося звернутись до n8n ("+S.n8n+"). Він запущений? Панель має бути відкрита на тому ж комп'ютері",true)}
 }
 const reloadSoon=()=>setTimeout(()=>load(true),400);
 function applyLocal(ids,fields){ids.forEach(i=>{const o=byId(i);if(o)Object.assign(o,fields)})}
 /* ================= навігація ================= */
 const PAGES={
-  overview:["Огляд","grid"],leads:["Ліди","users"],campaign:["Розсилка","send"],replies:["Відповіді","chat"],
+  overview:["Огляд","grid"],find:["Пошук лідів","search"],leads:["Ліди","users"],campaign:["Розсилка","send"],replies:["Відповіді","chat"],
   templates:["Шаблони","doc"],log:["Лог бота","list"],settings:["Налаштування","gear"]};
 function buildNav(){
-  const mk=(el,keys)=>{el.textContent="";keys.forEach(k=>{
-    const b=h("button",{class:"nav-btn"+(S.tab===k?" active":""),"data-tab":k,onclick:()=>{S.f={q:"",st:"",pr:"",niche:"",noEmail:false};S.sel.clear();$("gsearch").value="";go(k)}},
-      h("span",{html:'<svg viewBox="0 0 24 24">'+IC[PAGES[k][1]]+'</svg>',style:"display:contents"}),h("span",{class:"t"},PAGES[k][0]));
-    if(k==="leads")b.append(h("span",{class:"nav-badge",id:"b-leads"},"0"));
-    if(k==="replies")b.append(h("span",{class:"nav-badge hot",id:"b-replies"},"0"));
+  const mk=(el,keys,bottom)=>{el.textContent="";keys.forEach(k=>{
+    const b=h("button",{class:"nav-btn"+(S.tab===k?" active":""),"data-tab":k,onclick:()=>{S.f={q:"",st:"",pr:"",niche:"",noEmail:false};S.sel.clear();S.limit=PAGE_SIZE;$("gsearch").value="";go(k)}},
+      h("span",{html:'<svg viewBox="0 0 24 24">'+IC[PAGES[k][1]]+'</svg>',style:"display:contents"}),h("span",{class:"t"},bottom&&k==="find"?"Пошук":PAGES[k][0]));
+    if(!bottom){
+      if(k==="leads")b.append(h("span",{class:"nav-badge","data-badge":"leads"},"0"));
+      if(k==="find")b.append(h("span",{class:"nav-badge hot","data-badge":"find"},"0"));
+      if(k==="replies")b.append(h("span",{class:"nav-badge hot","data-badge":"replies"},"0"));
+    }
     el.append(b)})};
-  mk($("nav1"),["overview","leads","campaign","replies"]);mk($("nav2"),["templates","log"]);mk($("nav3"),["settings"]);
+  mk($("nav1"),["overview","find","leads","campaign","replies"]);mk($("nav2"),["templates","log"]);mk($("nav3"),["settings"]);
+  mk($("nav4"),["overview","find","leads","campaign","replies"],true);
 }
 function go(tab,keep){if(!PAGES[tab])tab="overview";S.tab=tab;if(location.hash!=="#"+tab)location.hash=tab;render()}
 window.addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(PAGES[t]&&t!==S.tab){S.tab=t;render()}});
 function render(){
   buildNav();
   const L=visible();
-  $("b-leads").textContent=L.length;
-  $("b-replies").textContent=waitingReplies(L).length;
+  const badge=(k,n,hide)=>document.querySelectorAll('[data-badge="'+k+'"]').forEach(e=>{e.textContent=n;e.style.display=hide&&!n?"none":""});
+  badge("leads",L.length);badge("replies",waitingReplies(L).length,true);badge("find",unseen(L).length,true);
   const v=$("view");v.textContent="";
-  ({overview:vOverview,leads:vLeads,campaign:vCampaign,replies:vReplies,templates:vTemplates,log:vLog,settings:vSettings})[S.tab](v,L);
+  ({overview:vOverview,find:vFind,leads:vLeads,campaign:vCampaign,replies:vReplies,templates:vTemplates,log:vLog,settings:vSettings})[S.tab](v,L);
+  document.title=(S.tab==="overview"?"":PAGES[S.tab][0]+" · ")+"Warrio бот-панель";
 }
 function waitingReplies(L){return L.filter(o=>{const t=replyTag(o["Підсумок відповіді"]).tag;return(t==="цікаво"||t==="питання")&&stOf(o)==="Відповів"})}
 const needWrite=()=>{if(!S.canWrite){toast("Щоб це робити, підключіть запис у «Налаштуваннях»",true);go("settings");return false}return true};
@@ -797,8 +1069,8 @@ function vOverview(v,L){
     stat("night","chat","Відповіли",rep,waiting.length+" чекають вас","replies"),
     stat("","clock","У черзі на розсилку",ready.length,"готові: є email","campaign")));
   v.append(h("div",{class:"quick"},
-    qb("plus","Додати ліда","Одна компанія вручну",()=>addModal()),
-    qb("upload","Імпорт списку","Вставте рядки з Excel",()=>importModal()),
+    qb("search","Знайти нових лідів","Пошук, контакти, розбір нових",()=>go("find")),
+    qb("plus","Додати ліда","Вручну або за сайтом",()=>addModal()),
     qb("cal","Спланувати розсилку","Розкласти лідів по днях",()=>go("campaign")),
     qb("send","Запустити розсилку","Бот працює просто зараз",()=>runBot("mail"))));
   const fun=h("div");
@@ -813,6 +1085,7 @@ function vOverview(v,L){
     h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Воронка"),h("p",null,"Скільки лідів дійшло до кожного етапу."))),h("div",{class:"card-body"},fun)),
     h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Потребує уваги"),h("p",null,"Що варто зробити першим."))),
       h("div",{class:"card-body"},
+        row("search","Нові ліди чекають розгляду","Знайдені, ще не переглянуті вами",unseen(L).length,()=>go("find")),
         row("chat","Відповіді чекають на вас","Цікаво чи питання, потрібна ваша відповідь",waiting.length,()=>go("replies")),
         row("mail","Чернетки в Gmail","Перевірте й надішліть самі",drafts,()=>{S.f.st="__draft";go("leads")}),
         row("warn","Помилки","Не доставлено або збій бота",errs,()=>{S.f.st="Помилка";go("leads")}),
@@ -836,6 +1109,7 @@ function filtered(){
   let F=visible().filter(o=>{
     const s=stOf(o);
     if(f.st==="__draft"){if(!s.toLowerCase().startsWith("чернет"))return false}
+    else if(f.st==="__sent"){if(!/^(надіслано|нагадування надіслано)$/i.test(s))return false}
     else if(f.st&&s!==f.st)return false;
     if(f.pr&&o["Пріоритет"]!==f.pr)return false;
     if(f.niche&&!(o["Ніша"]||"").toLowerCase().includes(f.niche.toLowerCase()))return false;
@@ -853,11 +1127,12 @@ function vLeads(v,L){
   const card=h("div",{class:"card table-card"});
   const stats=[...new Set([...KNOWN_STATUSES,...L.map(stOf).filter(Boolean)])];
   const niches=[...new Set(L.flatMap(o=>(o["Ніша"]||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean)))].sort();
-  const q=h("input",{id:"lq",class:"grow",type:"text",placeholder:"Пошук у лідах…",value:S.f.q,oninput:e=>{S.f.q=e.target.value;$("gsearch").value="";S.sel.clear();paint()}});
-  const sel=(opts,val,ph,fn,lab)=>{const s=h("select",{onchange:e=>{fn(e.target.value);S.sel.clear();paint()}},h("option",{value:""},ph),opts.map(o=>Array.isArray(o)?h("option",{value:o[0]},o[1]):h("option",{value:o},o)));s.value=val;return s};
-  const noE=h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},h("input",{type:"checkbox",checked:S.f.noEmail,onchange:e=>{S.f.noEmail=e.target.checked;S.sel.clear();paint()}}),"без email");
+  const q=h("input",{id:"lq",class:"grow",type:"text",placeholder:"Пошук у лідах…",value:S.f.q,oninput:e=>{S.f.q=e.target.value;$("gsearch").value="";S.sel.clear();S.limit=PAGE_SIZE;paint()}});
+  const sel=(opts,val,ph,fn,lab)=>{const s=h("select",{onchange:e=>{fn(e.target.value);S.sel.clear();S.limit=PAGE_SIZE;paint()}},h("option",{value:""},ph),opts.map(o=>Array.isArray(o)?h("option",{value:o[0]},o[1]):h("option",{value:o},o)));s.value=val;return s};
+  const noE=h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},h("input",{type:"checkbox",checked:S.f.noEmail,onchange:e=>{S.f.noEmail=e.target.checked;S.sel.clear();S.limit=PAGE_SIZE;paint()}}),"без email");
+  card.append(leadChips(L));
   card.append(h("div",{class:"toolbar"},q,
-    sel([["__draft","Чернетки (усі)"],...stats],S.f.st,"Усі статуси",x=>S.f.st=x),
+    sel([["__draft","Чернетки (усі)"],["__sent","Надіслані (усі)"],...stats],S.f.st,"Усі статуси",x=>S.f.st=x),
     sel(PRIORITIES,S.f.pr,"Будь-який пріоритет",x=>S.f.pr=x),
     sel(niches,S.f.niche,"Будь-яка ніша",x=>S.f.niche=x),noE));
   const body=h("div"),bulk=h("div");
@@ -870,19 +1145,20 @@ function vLeads(v,L){
   function paintTable(el,F){
     const shown=F.slice(0,S.limit);
     const all=h("input",{type:"checkbox",checked:F.length>0&&F.every(o=>S.sel.has(o.id)),onchange:e=>{F.forEach(o=>e.target.checked?S.sel.add(o.id):S.sel.delete(o.id));paint()}});
+    const hm=e=>{e.classList.add("hm");return e};
     const th=(lab,k)=>h("th",{class:k?"sortable":"",onclick:k?()=>{S.sort=S.sort.k===k?{k,dir:-S.sort.dir}:{k,dir:1};paint()}:null},lab+(S.sort.k===k?(S.sort.dir>0?" ↑":" ↓"):""));
     const tb=h("tbody");
     shown.forEach(o=>{const t=replyTag(o["Підсумок відповіді"]);
       tb.append(h("tr",{class:"row"+(S.sel.has(o.id)?" sel":""),onclick:()=>openLead(o.id)},
         h("td",{onclick:e=>e.stopPropagation()},h("input",{type:"checkbox",checked:S.sel.has(o.id),onchange:e=>{e.target.checked?S.sel.add(o.id):S.sel.delete(o.id);paint()}})),
         h("td",null,h("b",null,o["Компанія"]),h("small",null,o["Сайт"]||o["Адреса"]||"")),
-        h("td",null,o["Ніша"]),h("td",null,pill(o["Пріоритет"],prCls(o["Пріоритет"]))),
+        h("td",{class:"hm"},o["Ніша"]),h("td",null,pill(o["Пріоритет"],prCls(o["Пріоритет"]))),
         h("td",null,pill(stOf(o)||"—",stCls(stOf(o)))),
         h("td",null,o["Email"]||o["Телефон"]||h("small",null,"немає")),
-        h("td",null,planned(o)?h("span",{class:"status blue"},fmtDay(planned(o))):""),
-        h("td",null,dayKey(o["Дата листа"])),h("td",null,t.tag?pill(t.tag,tagCls(t.tag)):"")))});
-    if(!F.length)tb.append(h("tr",null,h("td",{colspan:9,class:"empty"},"Нічого не знайдено.")));
-    el.append(h("div",{class:"table-wrap"},h("table",null,h("thead",null,h("tr",null,h("th",null,all),th("Компанія","Компанія"),th("Ніша","Ніша"),th("Пріоритет","Пріоритет"),th("Статус","Статус"),th("Контакт"),th("План","Запланувати на"),th("Лист","Дата листа"),th("Відповідь"))),tb)));
+        h("td",{class:"hm"},planned(o)?h("span",{class:"status blue"},fmtDay(planned(o))):""),
+        h("td",{class:"hm"},dayKey(o["Дата листа"])),h("td",null,t.tag?pill(t.tag,tagCls(t.tag)):""),h("td",{class:"ra"},rowActions(o))))});
+    if(!F.length)tb.append(h("tr",null,h("td",{colspan:10,class:"empty"},"Нічого не знайдено.")));
+    el.append(h("div",{class:"table-wrap"},h("table",null,h("thead",null,h("tr",null,h("th",null,all),th("Компанія","Компанія"),hm(th("Ніша","Ніша")),th("Пріоритет","Пріоритет"),th("Статус","Статус"),th("Контакт"),hm(th("План","Запланувати на")),hm(th("Лист","Дата листа")),th("Відповідь"),h("th",null))),tb)));
     el.append(h("div",{class:"more hint"},"Показано "+shown.length+" із "+F.length+(F.length>shown.length?" · ":""),F.length>shown.length?h("button",{class:"btn sm",onclick:()=>{S.limit+=PAGE_SIZE;paint()}},"Показати ще"):""));
   }
   function paintBoard(el,F){
@@ -891,7 +1167,7 @@ function vLeads(v,L){
     groups.forEach(([name,fn])=>{const items=F.filter(o=>fn(o)&&!used.has(o.id));items.forEach(o=>used.add(o.id));
       b.append(h("div",{class:"kanban-col"},h("div",{class:"kanban-head"},name,h("span",{class:"count"},items.length)),
         items.slice(0,40).map(o=>h("div",{class:"job",onclick:()=>openLead(o.id)},h("b",null,o["Компанія"]),h("small",null,o["Ніша"]||""),
-          h("div",{class:"row"},pill(o["Пріоритет"],prCls(o["Пріоритет"])),validEmail(o["Email"])?"":h("span",{class:"status grey"},"без email"),planned(o)?h("span",{class:"status blue"},fmtDay(planned(o))):""))),
+          h("div",{class:"row"},pill(o["Пріоритет"],prCls(o["Пріоритет"])),validEmail(o["Email"])?"":h("span",{class:"status grey"},"без email"),planned(o)?h("span",{class:"status blue"},fmtDay(planned(o))):""),rowActions(o))),
         items.length>40?h("div",{class:"hint"},"і ще "+(items.length-40)):""))});
     const rest=F.filter(o=>!used.has(o.id));
     if(rest.length)b.append(h("div",{class:"kanban-col"},h("div",{class:"kanban-head"},"Інше",h("span",{class:"count"},rest.length)),rest.slice(0,40).map(o=>h("div",{class:"job",onclick:()=>openLead(o.id)},h("b",null,o["Компанія"]),pill(stOf(o),stCls(stOf(o)))))));
@@ -905,7 +1181,7 @@ function vLeads(v,L){
     const prSel=h("select",{onchange:e=>{if(e.target.value)bulkUpdate(ids,{"Пріоритет":e.target.value})}},h("option",{value:""},"Пріоритет…"),PRIORITIES.map(p=>h("option",{value:p},p)));
     el.append(h("div",{class:"bulk"},h("b",null,"Обрано: "+ids.length),
       act("В чергу (Новий)","",()=>setSt("Новий")),act("Пауза","",()=>setSt("Пауза")),act("Не писати","",()=>setSt("Не писати")),prSel,
-      act("Запланувати…","",()=>dateModal(ids)),act("Повторити розсилку","",()=>retry(ids)),
+      act("Написати…","",()=>composeModal(ids)),act("Знайти email","",()=>scanMany(ids)),act("Запланувати…","",()=>dateModal(ids)),act("Повторити розсилку","",()=>retry(ids)),
       act("Видалити","danger",()=>removeLeads(ids)),act("Скасувати вибір","",()=>{S.sel.clear();paint()})));
   }
   window.paintLeads=paint;paint();
@@ -939,6 +1215,7 @@ function openLead(id){
   const stAll=[...new Set([...MANUAL_STATUSES,...KNOWN_STATUSES.slice(0,0)])];
   d.append(
     h("div",{style:"display:flex;gap:10px;align-items:flex-start;margin-bottom:14px"},h("div",{style:"flex:1;min-width:0"},h("h3",null,o["Компанія"]),h("div",{class:"hint"},"id "+o["id"]+" · "+(o["Джерело"]||"без джерела")+" ",pill(stOf(o)||"—",stCls(stOf(o))))),h("button",{class:"icon-btn",onclick:closeAll},"✕")),
+    leadTop(o),
     fld("Компанія",inp("Компанія")),
     h("div",{class:"form-grid"},fld("Ніша",inp("Ніша")),fld("Пріоритет",selEl("Пріоритет",["","Високий","Середній","Низький"]))),
     fld("Статус",selEl("Статус",[...KNOWN_STATUSES.filter(s=>MANUAL_STATUSES.includes(s)||s===stOf(o))])),
@@ -964,7 +1241,8 @@ function openLead(id){
     e.target.disabled=true;
     try{await api("updateLeads",{ids:[o.id],fields});applyLocal([o.id],fields);toast("Збережено в таблиці");closeAll();render();reloadSoon()}catch(x){e.target.disabled=false}}},"Зберегти зміни");
   const st=stOf(o);
-  d.append(h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"},save,
+  d.append(h("div",{class:"drawer-foot"},save,
+    canMail(o)?btn("Написати","",()=>{closeAll();composeModal([o.id])},"mail"):"",
     st==="Пауза"||st==="Не писати"||st==="Помилка"?btn(st==="Помилка"?"Повторити розсилку":"Повернути в чергу","",()=>{closeAll();st==="Помилка"?retry([o.id]):bulkUpdate([o.id],{"Статус":"Новий"})}):btn("Поставити на паузу","",()=>{closeAll();bulkUpdate([o.id],{"Статус":"Пауза"})}),
     btn("Видалити","danger",()=>removeLeads([o.id]),"trash")));
   $("ov").className="overlay drawer-on on";d.className="drawer on";
@@ -982,7 +1260,7 @@ function modal(title,body,foot,wide){
 function confirmBox(title,text,ok,danger){
   return new Promise(res=>{
     window.__resolveModal=res;
-    modal(title,h("p",{style:"margin:0"},text),[btn("Скасувати","",closeAll),h("button",{class:"btn primary"+(danger?" danger":""),style:danger?"background:var(--red);border-color:var(--red);color:#fff":"",onclick:()=>{window.__resolveModal=null;closeAll();res(true)}},ok||"Так")]);
+    modal(title,h("p",{style:"margin:0;white-space:pre-wrap"},text),[btn("Скасувати","",closeAll),h("button",{class:"btn primary"+(danger?" danger":""),style:danger?"background:var(--red);border-color:var(--red);color:#fff":"",onclick:()=>{window.__resolveModal=null;closeAll();res(true)}},ok||"Так")]);
   });
 }
 function addModal(prefill){
@@ -996,8 +1274,8 @@ function addModal(prefill){
       const lead={};Object.keys(F).forEach(k=>lead[k]=F[k].value.trim());
       if(!lead["Компанія"]){toast("Вкажіть назву компанії",true);return}
       if(lead["Email"]&&!validEmail(lead["Email"])){toast("Схоже, email записано з помилкою",true);return}
-      const dup=S.leads.find(o=>norm(o["Компанія"]).toLowerCase()===lead["Компанія"].toLowerCase());
-      if(dup&&S.dupOk!==lead["Компанія"].toLowerCase()){S.dupOk=lead["Компанія"].toLowerCase();toast("Лід «"+dup["Компанія"]+"» уже є (id "+dup["id"]+"). Натисніть ще раз, щоб усе одно додати",true);return}
+      const dup=dupOf(lead);
+      if(dup&&S.dupOk!==lead["Компанія"].toLowerCase()){S.dupOk=lead["Компанія"].toLowerCase();toast("Схожий лід «"+dup["Компанія"]+"» уже є (id "+dup["id"]+"): збігається назва, email, сайт або телефон. Натисніть ще раз, щоб усе одно додати",true);return}
       S.dupOk="";e.target.disabled=true;
       try{const j=await api("addLeads",{leads:[lead]});toast("Додано, id "+j.id);closeAll();await load();go("leads")}catch(x){e.target.disabled=false}}},"Додати в таблицю")]);
   m.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("addsave").click()});
@@ -1013,7 +1291,7 @@ function importModal(){
     const ex=new Set(S.leads.map(o=>norm(o["Компанія"]).toLowerCase()));
     const seen=new Set();const ok=[],skip=[];
     rows.forEach(r=>{const name=r[0];if(!name||/^назва$/i.test(name))return;const key=name.toLowerCase();
-      if(ex.has(key)||seen.has(key)){skip.push(name);return}seen.add(key);
+      if(ex.has(key)||seen.has(key)||dupOf({"Компанія":name,"Email":r[2]||"","Сайт":r[3]||"","Телефон":r[4]||""})){skip.push(name);return}seen.add(key);
       const lead={"Компанія":name,"Ніша":r[1]||"","Email":r[2]||"","Сайт":r[3]||"","Телефон":r[4]||"","Пріоритет":pr.value};
       if(lead["Email"]&&!validEmail(lead["Email"])){lead["Нотатки"]="Перевірити email: "+lead["Email"];lead["Email"]=""}
       ok.push(lead)});
@@ -1084,9 +1362,10 @@ function vCampaign(v,L){
   const fix=h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Не готові до розсилки"),h("p",null,"Новим лідам без email бот не пише. Додайте адресу тут."))),
     h("div",{class:"card-body"},noMail.length?noMail.slice(0,12).map(o=>{const e=h("input",{type:"email",placeholder:"email@компанії.ua",style:"flex:1;min-width:150px"});
       return h("div",{class:"activity-row",style:"grid-template-columns:1fr auto"},h("div",null,h("b",{style:"cursor:pointer",onclick:()=>openLead(o.id)},o["Компанія"]),h("small",{style:"display:block"},[o["Телефон"],o["Сайт"]].filter(Boolean).join(" · ")||"контактів немає")),
-        h("div",{class:"ctl"},e,btn("Зберегти","sm",async()=>{if(!validEmail(e.value)){toast("Введіть коректний email",true);return}if(!needWrite())return;try{await api("updateLeads",{ids:[o.id],fields:{"Email":e.value.trim()}});applyLocal([o.id],{"Email":e.value.trim()});toast("Email збережено");render();reloadSoon()}catch(x){}})))}):h("div",{class:"empty"},"Усі нові ліди мають email."),
+        h("div",{class:"ctl"},e,has(o,"Сайт")?btn("Знайти на сайті","sm",()=>findEmailFor(o)):"",btn("Зберегти","sm",async()=>{if(!validEmail(e.value)){toast("Введіть коректний email",true);return}if(!needWrite())return;try{await api("updateLeads",{ids:[o.id],fields:{"Email":e.value.trim()}});applyLocal([o.id],{"Email":e.value.trim()});toast("Email збережено");render();reloadSoon()}catch(x){}})))}):h("div",{class:"empty"},"Усі нові ліди мають email."),
       noMail.length>12?h("div",{class:"hint"},"і ще "+(noMail.length-12)+" у списку лідів"):""));
   v.append(h("div",{class:"two eq"},ctl,fix));
+  v.append(readyCard(L.filter(readySend).sort((a,b)=>prRank(a["Пріоритет"])-prRank(b["Пріоритет"]))));
   const sim=simulate(L,S.horizon);
   const hz=h("div",{class:"seg"},[5,10,20].map(n=>h("button",{class:S.horizon===n?"on":"",onclick:()=>{S.horizon=n;render()}},n+" робочих днів")));
   const days=h("div",{class:"card-body"});
@@ -1272,6 +1551,384 @@ function vSettings(v){
   v.append(settingsCard("Пошук компаній","Де бот сам шукає нових лідів.",[["ПОШУК_УВІМКНЕНО","Пошук увімкнено","switch"],["МІСТО","Місто","text"],["ЛІМІТ_ПОШУКУ","Ліміт пошуку за запуск","number"],["ПОШУКОВІ_ЗАПИТИ","Пошукові запити","area"]]));
   v.append(settingsCard("Сервіси й профіль","Модель, адреси та підписи.",[["МОДЕЛЬ","Модель Ollama","text"],["OLLAMA_URL","Адреса Ollama","text"],["SEARXNG_URL","Адреса SearXNG","text"],["TELEGRAM_CHAT_ID","Telegram chat id","text"],["МОЄ_ІМ'Я","Моє ім'я","text"]]));
 }
+
+/* ================= v3: нові можливості ================= */
+const hostOf=u=>{u=norm(u).toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"");return u.split(/[\/?#]/)[0]};
+const digitsOf=v=>String(v||"").replace(/\D/g,"");
+function normPhone(v){let d=digitsOf(v);if(d.length===12&&d.startsWith("380"))d=d.slice(2);return d}
+function siteHref(u){u=norm(u);if(!u)return"";return /^https?:\/\//i.test(u)?u:"https://"+u}
+function dupOf(lead,skipId){
+  const n=norm(lead["Компанія"]).toLowerCase(),e=norm(lead["Email"]).toLowerCase(),s=hostOf(lead["Сайт"]),p=normPhone(lead["Телефон"]);
+  return S.leads.find(o=>o.id!==skipId&&((n&&norm(o["Компанія"]).toLowerCase()===n)||(e&&norm(o["Email"]).toLowerCase()===e)||(s&&hostOf(o["Сайт"])===s)||(p.length>=9&&normPhone(o["Телефон"])===p)));
+}
+const needV3=()=>{if(S.version<3){toast("Оновіть скрипт у таблиці до версії 3: Налаштування → Підключення",true);go("settings");return false}return true};
+const canMail=o=>validEmail(o["Email"])&&!["Не писати","Відповів"].includes(stOf(o));
+/* ---- «нові» ліди: усе, що з'явилося після вашого останнього перегляду ---- */
+const SEEN_KEY="warrio_seen_max";
+function maxLeadId(){return S.leads.reduce((m,o)=>{const n=Number(o.id);return n<900&&n>m?n:m},0)}
+function seenMax(){try{const v=localStorage.getItem(SEEN_KEY);return v===null?null:(Number(v)||0)}catch(e){return 0}}
+function markSeen(){try{localStorage.setItem(SEEN_KEY,String(maxLeadId()))}catch(e){}}
+function unseen(L){const m=seenMax();if(m===null){if(S.ok&&S.leads.length)markSeen();return[]}return L.filter(o=>stOf(o)==="Новий"&&Number(o.id)<900&&Number(o.id)>m)}
+/* ---- кнопки дій біля ліда (з'являються при наведенні) ---- */
+function rowActions(o){
+  const b=(icon,title,fn,cls)=>h("button",{class:"ra-btn "+(cls||""),title,"aria-label":title,type:"button",onclick:e=>{e.stopPropagation();fn()}},svg(icon));
+  const noMail=!validEmail(o["Email"]);
+  return h("div",{class:"row-actions"},
+    canMail(o)?b("mail","Написати лист",()=>composeModal([o.id]),"main"):"",
+    noMail&&has(o,"Сайт")?b("search","Знайти email на сайті",()=>findEmailFor(o)):"",
+    b("edit","Відкрити картку",()=>openLead(o.id)));
+}
+function leadChips(L){
+  const defs=[
+    ["Усі",()=>true,()=>{S.f.st="";S.f.noEmail=false},()=>!S.f.st&&!S.f.noEmail],
+    ["Нові",o=>stOf(o)==="Новий",()=>{S.f.st="Новий";S.f.noEmail=false},()=>S.f.st==="Новий"&&!S.f.noEmail],
+    ["Чернетки",o=>stOf(o).toLowerCase().startsWith("чернет"),()=>{S.f.st="__draft";S.f.noEmail=false},()=>S.f.st==="__draft"],
+    ["Надіслані",o=>/^(надіслано|нагадування надіслано)$/i.test(stOf(o)),()=>{S.f.st="__sent";S.f.noEmail=false},()=>S.f.st==="__sent"],
+    ["Відповіли",o=>stOf(o)==="Відповів",()=>{S.f.st="Відповів";S.f.noEmail=false},()=>S.f.st==="Відповів"],
+    ["Без email",o=>!validEmail(o["Email"]),()=>{S.f.st="";S.f.noEmail=true},()=>S.f.noEmail&&!S.f.st]];
+  return h("div",{class:"chips-bar"},defs.map(([lab,fn,set,on])=>h("button",{class:"fchip"+(on()?" on":""),type:"button",onclick:()=>{set();S.sel.clear();S.limit=PAGE_SIZE;render()}},lab,h("i",null,L.filter(fn).length))));
+}
+function leadTop(o){
+  const st=stage(o),g=gmailLink(o);
+  const steps=[["Додано",true],["Чернетка",st.draft],["Надіслано",st.sent],["Відповів",st.replied]];
+  const link=(icon,label,href)=>h("a",{class:"btn sm",href,target:"_blank",rel:"noopener"},svg(icon),label);
+  const wrap=h("div");
+  wrap.append(h("div",{class:"journey"},steps.map(([t,on],i)=>[i?h("span",{class:"jline"+(on?" on":"")}):"",h("span",{class:"jstep"+(on?" on":"")},on?svg("check"):"",t)])));
+  wrap.append(h("div",{class:"lead-links"},
+    canMail(o)?h("button",{class:"btn sm primary",type:"button",onclick:()=>{closeAll();composeModal([o.id])}},svg("mail"),"Написати"):"",
+    !validEmail(o["Email"])&&has(o,"Сайт")?h("button",{class:"btn sm",type:"button",onclick:()=>{closeAll();findEmailFor(o)}},svg("search"),"Знайти email"):"",
+    has(o,"Сайт")?link("globe","Сайт ↗",siteHref(o["Сайт"])):"",
+    has(o,"Телефон")?link("phone",o["Телефон"],"tel:"+digitsOf(o["Телефон"])):"",
+    validEmail(o["Email"])?link("mail","mailto","mailto:"+norm(o["Email"])):"",
+    g?link("chat","Gmail ↗",g):""));
+  return wrap;
+}
+const readySend=o=>stOf(o)==="Новий"&&validEmail(o["Email"]);
+
+/* ================= Редактор листа ================= */
+const DEFAULT_SUBJECT="Облік гарантійних випадків для {Компанія}";
+const DEFAULT_BODY="Добрий день!\n\nМене звати {Ім'я}. Я розробляю Warrio: онлайн-сервіс, у якому компанія веде облік гарантійних випадків на обладнання в одному місці.\n\nЯкщо цікаво, покажу, як це працює, на демо: {Демо}\n\nМожу також відповісти на запитання листом або по телефону.";
+function expandLead(text,o){
+  const map={"Компанія":o?o["Компанія"]:"","Сайт":o?o["Сайт"]:"","Ніша":o?o["Ніша"]:"","Email":o?o["Email"]:"","Місто":setting("МІСТО",""),"Демо":setting("ДЕМО","https://warrio.pp.ua/app/#demo"),"Підпис":setting("ПІДПИС",""),"Ім'я":setting("МОЄ_ІМ'Я","")||"Микола"};
+  return String(text||"").replace(/\{([^{}]+)\}/g,(m,k)=>map[k]!==undefined&&map[k]!==""?map[k]:m);
+}
+function composeTemplates(o){
+  const opts=[];
+  if(o&&(has(o,"Тема")||has(o,"Текст")))opts.push({id:"bot",label:"Чернетка бота для цього ліда",subject:o["Тема"]||"",text:o["Текст"]||"",raw:true});
+  S.templates.filter(x=>x["Тип"]==="Перший лист"||x["Тип"]==="Інше"||!x["Тип"]).forEach(x=>opts.push({id:"t"+x["id"],label:x["Назва"]+" (шаблон)",subject:x["Тема"]||"",text:x["Текст"]||""}));
+  const bt=setting("ШАБЛОН_ПЕРШОГО_ЛИСТА","");if(bt.trim())opts.push({id:"bt",label:"Зразок бота: перший лист",subject:"",text:bt});
+  opts.push({id:"def",label:"Базовий зразок",subject:DEFAULT_SUBJECT,text:DEFAULT_BODY});
+  return opts;
+}
+function finalMail(o,subject,text,sigOn,footOn){
+  let body=expandLead(text,o).trim();
+  const sig=setting("ПІДПИС","").trim(),foot=setting("ФУТЕР","").trim();
+  if(sigOn&&sig&&!body.includes(sig))body+="\n\n"+sig;
+  if(footOn&&foot&&!body.includes(foot))body+="\n\n"+foot;
+  const subj=expandLead(subject,o).trim();
+  const missing=[...new Set((subj+"\n"+body).match(/\{[^{}\n]+\}/g)||[])];
+  return{subject:subj,body,missing};
+}
+function sentToday(){const t=kyivToday();return S.leads.filter(o=>dayKey(o["Дата листа"])===t&&stage(o).sent).length}
+function composeModal(ids,opts){
+  opts=opts||{};
+  if(!needWrite()||!needV3())return;
+  ids=[].concat(ids).map(String);
+  if(ids.length>1)return bulkComposeModal(ids,opts);
+  const o=byId(ids[0]);if(!o)return;
+  const st=stOf(o);
+  const tpls=composeTemplates(o);
+  const first=(st.toLowerCase().startsWith("чернет")&&tpls.find(t=>t.id==="bot"))||tpls.find(t=>t.id.startsWith("t"))||tpls.find(t=>t.id==="bt")||tpls[tpls.length-1];
+  const emailIn=h("input",{type:"email",placeholder:"email@компанії.ua",value:o["Email"]||""});
+  const scanBtn=has(o,"Сайт")?h("button",{class:"btn sm",type:"button",onclick:async e=>{
+    e.currentTarget.disabled=true;toast("Шукаю email на сайті…");
+    try{const r=await api("scanSite",{url:siteHref(o["Сайт"])});if(r.emails.length){emailIn.value=r.emails[0];toast("Знайдено: "+r.emails.join(", "))}else toast("На сайті email не знайдено",true)}catch(x){}
+    e.currentTarget.disabled=false}},svg("search"),"Знайти на сайті"):"";
+  const tsel=h("select",null,tpls.map(t=>h("option",{value:t.id},t.label)));tsel.value=first.id;
+  const subj=h("input",{type:"text"}),text=h("textarea",{style:"min-height:230px"});
+  const sig=h("input",{type:"checkbox"}),foot=h("input",{type:"checkbox"});
+  const prev=h("div",{class:"cprev"}),cnt=h("span",{class:"hint"}),miss=h("div",{class:"cwarn on"});
+  const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.subject||DEFAULT_SUBJECT;text.value=t.text;sig.checked=!t.raw;foot.checked=!t.raw&&!!setting("ФУТЕР","").trim();upd()};
+  const upd=()=>{const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
+    prev.textContent=(f.subject?"Тема: "+f.subject+"\n\n":"")+f.body;cnt.textContent=f.body.length+" символів";
+    miss.style.display=f.missing.length?"block":"none";miss.textContent="У тексті лишились підстановки, які не вдалося замінити: "+f.missing.join(", ")+". Заповніть дані ліда або приберіть їх з тексту."};
+  [subj,text,sig,foot].forEach(e=>e.addEventListener("input",upd));tsel.onchange=applyTpl;
+  const warns=[];
+  if(st==="Пауза")warns.push(["Лід на паузі. Лист усе одно можна надіслати вручну.",false]);
+  if(stage(o).sent)warns.push(["Цьому ліду вже надсилали лист"+(dayKey(o["Дата листа"])?" ("+dayKey(o["Дата листа"])+")":"")+". Новий лист піде окремою розмовою.",false]);
+  if(st.toLowerCase().startsWith("чернет")&&has(o,"Тема"))warns.push(["Бот уже підготував чернетку в Gmail. Після відправлення звідси її буде видалено, щоб не було дубля.",false]);
+  if(st==="Не писати")warns.push(["Лід позначений «Не писати». Зніміть позначку в картці, щоб написати.",true]);
+  if(st==="Відповів")warns.push(["Лід уже відповів. Продовжуйте розмову у вкладці «Відповіди».",true]);
+  const blocked=warns.some(w=>w[1]);
+  const lim=parseInt(setting("ЛІМІТ_НА_ДЕНЬ","10"),10),sent=sentToday();
+  if(Number.isFinite(lim)&&lim>0&&sent>=lim)warns.push(["Сьогодні вже надіслано "+sent+" листів, денний ліміт бота "+lim+". Ліміт стосується бота, але розумно не надсилати багато за день.",false]);
+  const sendBtn=h("button",{class:"btn primary",type:"button",disabled:blocked},svg("send"),"Надіслати зараз");
+  const draftBtn=h("button",{class:"btn",type:"button",disabled:blocked},"Чернетка в Gmail");
+  const note=h("div",{class:"hint",style:"flex:1;min-width:160px"});
+  async function run(send){
+    const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
+    if(f.missing.length){toast("Лишились підстановки: "+f.missing.join(", "),true);return}
+    if(!f.subject||f.body.length<10){toast("Заповніть тему й текст листа",true);return}
+    const email=norm(emailIn.value);
+    if(!validEmail(email)){toast("Вкажіть коректний email",true);emailIn.focus();return}
+    sendBtn.disabled=draftBtn.disabled=true;
+    try{
+      if(email!==norm(o["Email"])){await api("updateLeads",{ids:[o.id],fields:{"Email":email}});applyLocal([o.id],{"Email":email})}
+      const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send});
+      applyLocal([o.id],{"Статус":send?"Надіслано":"Чернетка","Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});
+      toast(send?"Лист надіслано: "+o["Компанія"]:"Чернетку створено в Gmail: "+o["Компанія"]);
+      closeAll();render();reloadSoon();if(opts.onDone)opts.onDone(o.id,send);
+    }catch(x){sendBtn.disabled=draftBtn.disabled=blocked;armed=false;sendBtn.lastChild.textContent="Надіслати зараз";sendBtn.classList.remove("danger")}
+  }
+  let armed=false,timer;
+  sendBtn.onclick=()=>{
+    if(!armed){armed=true;sendBtn.lastChild.textContent="Підтвердити: надіслати";sendBtn.classList.add("danger");
+      note.textContent="Лист піде з "+GMAIL_USER+" на "+(norm(emailIn.value)||"…")+". Натисніть ще раз, щоб надіслати.";
+      clearTimeout(timer);timer=setTimeout(()=>{armed=false;sendBtn.lastChild.textContent="Надіслати зараз";sendBtn.classList.remove("danger");note.textContent=""},6000);return}
+    clearTimeout(timer);run(true)};
+  draftBtn.onclick=()=>run(false);
+  const m=modal("Лист для «"+o["Компанія"]+"»",h("div",null,
+    warns.map(w=>h("div",{class:"cwarn on"+(w[1]?" bad":"")},w[0])),
+    h("div",{class:"form-group"},h("label",null,"Кому"),h("div",{class:"compose-to"},emailIn,scanBtn)),
+    h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),
+    h("div",{class:"form-group"},h("label",null,"Тема"),subj),
+    h("div",{class:"form-group"},h("label",null,"Текст"),text,
+      h("div",{style:"display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px"},
+        h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"підпис"),
+        h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},foot,"футер комерційного листа"),
+        cnt,h("span",{class:"hint",style:"margin-left:auto"},"Підстановки: {Компанія} {Ніша} {Сайт} {Місто} {Демо} {Ім'я} {Підпис}"))),
+    miss,
+    h("details",{open:true},h("summary",{style:"cursor:pointer;font-weight:600;margin-bottom:8px"},"Так побачить одержувач"),prev),
+    tpls.length===1&&first.id==="def"?h("div",{class:"hint",style:"margin-top:8px"},"Це базовий зразок: відредагуйте під себе або створіть власний у вкладці «Шаблони» (тип «Перший лист»)."):""),
+    [note,btn("Скасувати","",closeAll),draftBtn,sendBtn],true);
+  applyTpl();
+  setTimeout(()=>text.focus(),40);
+}
+/* ---- масова розсилка за шаблоном ---- */
+function bulkComposeModal(ids,opts){
+  const L=ids.map(byId).filter(Boolean);
+  const ok=[],skip=[];
+  L.forEach(o=>{const st=stOf(o);
+    if(!validEmail(o["Email"]))skip.push([o,"немає email"]);
+    else if(st==="Не писати")skip.push([o,"«Не писати»"]);
+    else if(st==="Відповів")skip.push([o,"вже відповів"]);
+    else if(stage(o).sent)skip.push([o,"вже надсилали"]);
+    else ok.push(o)});
+  if(!ok.length){toast("Нікому писати: "+(skip.length?skip.length+" лідів пропущено (немає email, вже писали або позначені)":"список порожній"),true);return}
+  const tpls=composeTemplates(null).filter(t=>t.id!=="bot");
+  const first=tpls.find(t=>t.id.startsWith("t"))||tpls.find(t=>t.id==="bt")||tpls[tpls.length-1];
+  const tsel=h("select",null,tpls.map(t=>h("option",{value:t.id},t.label)));tsel.value=first.id;
+  const subj=h("input",{type:"text"}),text=h("textarea",{style:"min-height:190px"});
+  const sig=h("input",{type:"checkbox",checked:true}),foot=h("input",{type:"checkbox",checked:!!setting("ФУТЕР","").trim()});
+  const who=h("select",null,ok.map(o=>h("option",{value:o.id},o["Компанія"])));
+  const prev=h("div",{class:"cprev"}),miss=h("div",{class:"cwarn on bad"});
+  let mode="draft";
+  const seg=h("div",{class:"seg"},[["draft","Чернетки в Gmail"],["send","Надіслати одразу"]].map(([k,t])=>h("button",{type:"button",class:k===mode?"on":"",onclick:e=>{mode=k;[...seg.children].forEach(c=>c.classList.toggle("on",c===e.currentTarget));arm(false)}},t)));
+  const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.subject||DEFAULT_SUBJECT;text.value=t.text;upd()};
+  const upd=()=>{const o=byId(who.value)||ok[0];const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
+    prev.textContent="Тема: "+f.subject+"\n\n"+f.body;
+    const bad=ok.filter(x=>finalMail(x,subj.value,text.value,sig.checked,foot.checked).missing.length);
+    miss.style.display=bad.length?"block":"none";miss.textContent=bad.length?"У "+bad.length+" лідів лишаться незаповнені підстановки (наприклад, немає ніші чи сайту). Їм лист не піде, поки не заповнити дані або не прибрати підстановку.":""};
+  [subj,text,sig,foot,who].forEach(e=>e.addEventListener("input",upd));tsel.onchange=applyTpl;
+  const bar=h("div",{class:"progress",style:"display:none"},h("i",{style:"width:0"})),log=h("div",{class:"hint",style:"margin-top:8px"});
+  const go1=h("button",{class:"btn primary",type:"button"},svg("send"),"Створити чернетки ("+ok.length+")");
+  let armed=false,timer,running=false,stop=false;
+  function arm(on){armed=on;go1.classList.toggle("danger",on);go1.lastChild.textContent=on?"Підтвердити: надіслати "+ok.length+" листів":(mode==="send"?"Надіслати ("+ok.length+")":"Створити чернетки ("+ok.length+")")}
+  async function runAll(){
+    running=true;bar.style.display="block";go1.disabled=true;const send=mode==="send";let done=0,fail=0,skipped=0;
+    for(let i=0;i<ok.length&&!stop;i++){
+      const o=ok[i],f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
+      log.textContent=(send?"Надсилаю ":"Готую чернетку ")+(i+1)+" з "+ok.length+": "+o["Компанія"];
+      if(f.missing.length||!f.subject||f.body.length<10){skipped++;continue}
+      try{const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send},true);
+        applyLocal([o.id],{"Статус":send?"Надіслано":"Чернетка","Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});done++}
+      catch(e){fail++;if(/ліміт|страхов/i.test(String(e.message))){log.textContent=String(e.message);break}}
+      bar.firstChild.style.width=Math.round((i+1)/ok.length*100)+"%";
+      if(send)await new Promise(r=>setTimeout(r,1200));
+    }
+    running=false;S.sel.clear();closeAll();render();reloadSoon();
+    toast((send?"Надіслано: ":"Чернеток створено: ")+done+(fail?", помилок: "+fail:"")+(skipped?", пропущено: "+skipped:""),fail>0&&!done);
+  }
+  go1.onclick=()=>{
+    if(mode==="send"&&!armed){arm(true);clearTimeout(timer);timer=setTimeout(()=>arm(false),6000);return}
+    runAll()};
+  seg.addEventListener("click",()=>setTimeout(()=>arm(false),0));
+  modal("Лист для "+ok.length+" лідів",h("div",null,
+    h("div",{class:"hint",style:"margin:0 0 12px"},"Усі отримають однаковий текст із підстановкою даних ліда. Персоналізовані листи пише бот: кнопка «Запустити розсилку»."),
+    skip.length?h("details",{style:"margin-bottom:12px"},h("summary",{class:"hint",style:"cursor:pointer"},"Пропущено "+skip.length+": немає email, вже писали або позначені"),h("div",{class:"hint"},skip.map(([o,r])=>o["Компанія"]+" ("+r+")").join("; "))):"",
+    h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),h("div",{class:"form-group"},h("label",null,"Тема"),subj),
+    h("div",{class:"form-group"},h("label",null,"Текст"),text,h("div",{style:"display:flex;gap:14px;margin-top:6px;flex-wrap:wrap"},h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"підпис"),h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},foot,"футер"))),
+    miss,h("div",{class:"form-group"},h("label",null,"Перегляд для"),who),prev,
+    h("div",{class:"form-group",style:"margin-top:12px"},h("label",null,"Що зробити"),seg),bar,log),
+    [btn("Скасувати","",()=>{stop=true;closeAll()}),go1],true);
+  applyTpl();
+}
+/* ================= Пошук email і контактів ================= */
+async function findEmailFor(o){
+  if(!needWrite()||!needV3())return;
+  if(!has(o,"Сайт")){toast("Спочатку вкажіть сайт у картці ліда",true);openLead(o.id);return}
+  toast("Шукаю контакти на сайті…");
+  let r;try{r=await api("scanSite",{url:siteHref(o["Сайт"])})}catch(e){return}
+  if(!r.emails.length&&!r.phones.length){toast("На сайті контактів не знайдено. Додайте email вручну",true);return}
+  contactsModal([{o,r}]);
+}
+async function scanMany(ids){
+  if(!needWrite()||!needV3())return;
+  const L=ids.map(byId).filter(o=>o&&!validEmail(o["Email"])&&has(o,"Сайт"));
+  if(!L.length){toast("Немає лідів із сайтом і без email",true);return}
+  const bar=h("div",{class:"progress"},h("i",{style:"width:0"})),log=h("div",{class:"hint",style:"margin-top:8px"});
+  let stop=false;
+  modal("Шукаю email на сайтах",h("div",null,bar,log),[btn("Зупинити","",()=>{stop=true;closeAll()})]);
+  const found=[];
+  for(let i=0;i<L.length&&!stop;i++){
+    log.textContent=(i+1)+" з "+L.length+": "+L[i]["Компанія"];
+    try{const r=await api("scanSite",{url:siteHref(L[i]["Сайт"])},true);if(r.emails.length||r.phones.length)found.push({o:L[i],r})}catch(e){}
+    bar.firstChild.style.width=Math.round((i+1)/L.length*100)+"%";
+  }
+  if(stop)return;
+  closeAll();
+  if(!found.length){toast("Контактів на сайтах не знайдено",true);return}
+  contactsModal(found,L.length);
+}
+function contactsModal(items,total){
+  const picks=items.map(({o,r})=>{
+    const emailsNeeded=!validEmail(o["Email"]);
+    const eName="em"+o.id;
+    const eRadios=r.emails.map((e,i)=>h("label",{class:"pick"},h("input",{type:"radio",name:eName,value:e,checked:emailsNeeded&&i===0}),e));
+    const none=h("label",{class:"pick"},h("input",{type:"radio",name:eName,value:"",checked:!emailsNeeded||!r.emails.length}),"не змінювати");
+    const phOn=!has(o,"Телефон")&&r.phones.length;
+    const ph=r.phones.map((p,i)=>h("label",{class:"pick"},h("input",{type:"radio",name:"ph"+o.id,value:p,checked:phOn&&i===0}),p));
+    const phNone=h("label",{class:"pick"},h("input",{type:"radio",name:"ph"+o.id,value:"",checked:!phOn}),"не змінювати");
+    const el=h("div",{class:"box"},h("h4",null,o["Компанія"]+" · "+hostOf(o["Сайт"])),
+      r.emails.length?h("div",null,h("div",{class:"hint"},"Email"+(validEmail(o["Email"])?" (зараз: "+o["Email"]+")":"")),h("div",{class:"picks"},eRadios,none)):h("div",{class:"hint"},"Email на сайті не знайдено"),
+      r.phones.length?h("div",{style:"margin-top:6px"},h("div",{class:"hint"},"Телефон"+(has(o,"Телефон")?" (зараз: "+o["Телефон"]+")":"")),h("div",{class:"picks"},ph,phNone)):"");
+    return{o,el,get:()=>{const f={};const e=el.querySelector("input[name="+eName+"]:checked"),p=el.querySelector("input[name=ph"+o.id+"]:checked");
+      if(e&&e.value)f["Email"]=e.value;if(p&&p.value)f["Телефон"]=p.value;return f}}});
+  modal("Знайдено на сайтах"+(total?" ("+items.length+" з "+total+")":""),h("div",null,
+    h("div",{class:"hint",style:"margin:0 0 12px"},"Перевірте адреси перед збереженням: на сайті може бути пошта бухгалтерії чи чужа. Перший варіант позначено автоматично."),picks.map(p=>p.el)),
+    [btn("Скасувати","",closeAll),h("button",{class:"btn primary",type:"button",onclick:async e=>{
+      e.currentTarget.disabled=true;let n=0;
+      try{for(const p of picks){const f=p.get();if(!Object.keys(f).length)continue;await api("updateLeads",{ids:[p.o.id],fields:f});applyLocal([p.o.id],f);n++}
+        toast(n?"Збережено в лідах: "+n:"Нічого не змінено");closeAll();render();reloadSoon()}catch(x){e.currentTarget.disabled=false}}},"Зберегти вибране")],true);
+}
+/* ================= Пошук лідів ================= */
+const NICHE_IDEAS=["магазин побутової техніки","сервісний центр","кондиціонери","автоматичні ворота","котли й опалення","вікна й двері","меблі","інструмент і будтехніка","комп'ютерна техніка","велосипеди"];
+function parseSiteLines(txt){
+  return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    let name="",site="";
+    if(l.includes(";")||l.includes("\t")){const p=l.split(/[;\t]/).map(x=>x.trim());name=p[0];site=p[1]||""}
+    else site=l;
+    if(site&&!/[.]/.test(site)){name=name||site;site=""}
+    return{name,site}}).filter(x=>x.site||x.name);
+}
+function vFind(v,L){
+  v.append(pageHead("Пошук лідів","Знайдіть нові компанії, перевірте їхні контакти й одразу напишіть першого листа.",
+    btn("Запустити пошук ботом","primary",()=>runBot("find"),"search"),btn("Додати вручну","",()=>addModal(),"plus")));
+  const fresh=unseen(L),freshSet=new Set(fresh.map(o=>o.id));
+  const ready=L.filter(readySend),noMail=L.filter(o=>stOf(o)==="Новий"&&!validEmail(o["Email"])),canScan=noMail.filter(o=>has(o,"Сайт"));
+  const tile=(cls,icon,lab,n,sub,fn)=>h("div",{class:"card stat "+cls,onclick:fn},h("div",{class:"stat-icon"},svg(icon)),h("div",null,h("small",null,lab),h("strong",null,n),h("div",{class:"trend n"},sub)),h("div",{class:"arrow"},svg("arrow")));
+  v.append(h("div",{class:"grid stats"},
+    tile("tint","search","Нові від останнього візиту",fresh.length,fresh.length?"розберіть нижче":"усе переглянуто",()=>document.getElementById("triage").scrollIntoView({behavior:"smooth"})),
+    tile("","mail","Готові до листа",ready.length,"є email, статус «Новий»",()=>{S.f.st="Новий";S.f.noEmail=false;go("leads")}),
+    tile("night","user","Без email",noMail.length,canScan.length+" мають сайт",()=>{S.f.st="Новий";S.f.noEmail=true;go("leads")}),
+    tile("","clock","Усього лідів",L.length,"у таблиці",()=>go("leads"))));
+  /* --- картка 1: додати за сайтом --- */
+  const ta=h("textarea",{style:"min-height:130px",placeholder:"Один сайт на рядок. Можна з назвою через «;»:\ntdim.ua\nТехно Дім; https://tdim.ua"});
+  const niche=h("input",{type:"text",placeholder:"Ніша для всіх (необов'язково)"});
+  const pr=h("select",null,PRIORITIES.map(p=>h("option",{value:p},p)));pr.value="Середній";
+  const out=h("div");
+  S.found=S.found||[];
+  const goBtn=h("button",{class:"btn primary",type:"button"},svg("search"),"Знайти контакти");
+  function paintFound(){
+    out.textContent="";if(!S.found.length)return;
+    const selN=S.found.filter(x=>x.sel).length;
+    const rows=S.found.map(x=>{
+      const em=x.emails&&x.emails.length>1?h("select",{onchange:e=>{x.email=e.target.value}},x.emails.map(e=>h("option",{value:e},e))):h("input",{type:"email",value:x.email||"",placeholder:"email",oninput:e=>{x.email=e.target.value.trim()}});
+      if(x.emails&&x.emails.length>1)em.value=x.email;
+      return h("div",{class:"found-row"+(x.dup?" dup":"")},
+        h("input",{type:"checkbox",checked:x.sel,disabled:!!x.dup,onchange:e=>{x.sel=e.target.checked;paintFound()}}),
+        h("div",{style:"min-width:0"},h("input",{type:"text",value:x.name,placeholder:"Назва компанії",oninput:e=>{x.name=e.target.value}}),h("small",{class:"hint"},x.site||"без сайту")),
+        h("div",{style:"min-width:0"},em,h("small",{class:"hint"},x.phone||"")),
+        x.dup?h("span",{class:"status amber",title:"Уже в таблиці"},"дубль: "+x.dup["Компанія"]):x.err?h("span",{class:"status red",title:x.err},"не відкрився"):x.email?h("span",{class:"status green"},"є email"):h("span",{class:"status grey"},"без email"))});
+    out.append(h("div",{style:"margin-top:14px"},rows,
+      h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"},
+        h("button",{class:"btn primary",type:"button",disabled:!selN,onclick:()=>addFound(false)},"Додати в ліди ("+selN+")"),
+        h("button",{class:"btn",type:"button",disabled:!selN,onclick:()=>addFound(true)},svg("mail"),"Додати й написати"),
+        btn("Очистити","",()=>{S.found=[];paintFound()}))));
+  }
+  async function addFound(thenMail){
+    const pick=S.found.filter(x=>x.sel&&norm(x.name));
+    if(!pick.length){toast("Вкажіть назву хоча б для одного ліда",true);return}
+    const bad=pick.find(x=>x.email&&!validEmail(x.email));if(bad){toast("Схоже, email записано з помилкою: "+bad.email,true);return}
+    const leads=pick.map(x=>({"Компанія":norm(x.name),"Ніша":norm(niche.value),"Пріоритет":pr.value,"Email":x.email||"","Сайт":x.site||"","Телефон":x.phone||"","Нотатки":"Знайдено за сайтом"+(x.email?": перевірте email":"")}));
+    try{const j=await api("addLeads",{leads});toast("Додано лідів: "+j.ids.length);S.found=S.found.filter(x=>!pick.includes(x));
+      j.ids.forEach((id,i)=>{if(!byId(id))S.leads.push(Object.assign({id:String(id),"Статус":"Новий","Джерело":"Додано в панелі"},leads[i]))});await load();
+      if(thenMail){const ids=j.ids.map(String).filter(i=>canMail(byId(i)||{}));if(ids.length)composeModal(ids);else toast("Серед доданих немає лідів із email",true)}else render()}catch(e){}
+  }
+  goBtn.onclick=async()=>{
+    if(!needWrite()||!needV3())return;
+    const items=parseSiteLines(ta.value).slice(0,30);
+    if(!items.length){toast("Вставте хоча б один сайт",true);return}
+    goBtn.disabled=true;const prog=h("div",{class:"hint",style:"margin-top:10px"});out.textContent="";out.append(prog);
+    const fresh1=[];
+    for(let i=0;i<items.length;i++){
+      const it=items[i];prog.textContent="Перевіряю "+(i+1)+" з "+items.length+": "+(it.site||it.name);
+      const rec={name:it.name,site:it.site,email:"",emails:[],phone:"",sel:true,dup:null,err:""};
+      if(it.site){try{const r=await api("scanSite",{url:siteHref(it.site)},true);rec.name=rec.name||r.title||hostOf(it.site);rec.emails=r.emails;rec.email=r.emails[0]||"";rec.phone=r.phones[0]||""}catch(e){rec.err=String(e.message||e);rec.name=rec.name||hostOf(it.site)}}
+      rec.dup=dupOf({"Компанія":rec.name,"Email":rec.email,"Сайт":rec.site,"Телефон":rec.phone})||null;if(rec.dup)rec.sel=false;
+      if(!fresh1.some(x=>hostOf(x.site)&&hostOf(x.site)===hostOf(rec.site)))fresh1.push(rec);
+    }
+    S.found=fresh1.concat(S.found.filter(x=>!fresh1.some(n=>n.site&&n.site===x.site)));
+    goBtn.disabled=false;paintFound();
+  };
+  const cardA=h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Додати компанії за сайтом"),h("p",null,"Вставте адреси сайтів: я знайду на них email і телефон, а ви оберете, кого додати."))),
+    h("div",{class:"card-body"},ta,h("div",{class:"form-grid",style:"margin-top:10px"},h("div",{class:"form-group",style:"margin:0"},h("label",null,"Ніша"),niche),h("div",{class:"form-group",style:"margin:0"},h("label",null,"Пріоритет"),pr)),
+      h("div",{style:"margin-top:12px"},goBtn),out));
+  /* --- картка 2: пошук ботом --- */
+  const cardB=settingsCard("Пошук ботом","Бот сам шукає компанії за запитами в місті. Потрібен запущений n8n.",[["ПОШУК_УВІМКНЕНО","Пошук увімкнено","switch"],["МІСТО","Місто","text"],["ЛІМІТ_ПОШУКУ","Ліміт пошуку за запуск","number"],["ПОШУКОВІ_ЗАПИТИ","Пошукові запити","area"]]);
+  const qa=cardB.querySelector("textarea");
+  const ideas=h("div",{class:"card-body",style:"padding-top:0"},h("div",{class:"hint",style:"margin-bottom:6px"},"Підказки для запитів (клік додає в поле, потім збережіть):"),
+    h("div",{class:"chips"},NICHE_IDEAS.map(n=>h("button",{class:"chip btn",type:"button",onclick:()=>{if(!qa||qa.disabled)return;const q=n+(setting("МІСТО","")?" "+setting("МІСТО",""):"");const cur=qa.value.trim();if(cur.toLowerCase().includes(n.toLowerCase()))return;qa.value=cur?cur.replace(/;\s*$/,"")+"; "+q:q}},"+ "+n))));
+  const sb=cardB.querySelector(".savebar");cardB.insertBefore(ideas,sb);sb.prepend(btn("Запустити пошук зараз","",()=>runBot("find"),"search"));
+  v.append(h("div",{class:"two eq align-start"},cardA,cardB));
+  /* --- картка 3: розбір нових --- */
+  const queue=L.filter(o=>stOf(o)==="Новий").sort((a,b)=>(freshSet.has(a.id)?0:1)-(freshSet.has(b.id)?0:1)||(Number(b.id)-Number(a.id)));
+  const lim=S.findLimit||15;
+  const list=h("div");
+  queue.slice(0,lim).forEach(o=>{
+    const chips=h("div",{class:"cchips"},
+      validEmail(o["Email"])?h("a",{class:"cchip",href:"mailto:"+norm(o["Email"]),onclick:e=>e.stopPropagation()},svg("mail"),o["Email"]):h("span",{class:"cchip warn"},"без email"),
+      has(o,"Телефон")?h("a",{class:"cchip",href:"tel:"+digitsOf(o["Телефон"])},svg("phone"),o["Телефон"]):"",
+      has(o,"Сайт")?h("a",{class:"cchip",href:siteHref(o["Сайт"]),target:"_blank",rel:"noopener"},svg("globe"),hostOf(o["Сайт"])):"");
+    list.append(h("div",{class:"find-item"+(freshSet.has(o.id)?" fresh":"")},
+      h("div",{class:"initials"},initials(o["Компанія"])),
+      h("div",{style:"min-width:0"},h("b",{style:"cursor:pointer",onclick:()=>openLead(o.id)},o["Компанія"]),freshSet.has(o.id)?h("span",{class:"status blue",style:"margin-left:8px"},"новий"):"",
+        h("small",{class:"hint",style:"display:block"},[o["Ніша"],o["Адреса"],o["Джерело"]].filter(Boolean).join(" · ")||"без деталей")),
+      chips,
+      h("div",{class:"fi-actions"},
+        validEmail(o["Email"])?h("button",{class:"btn sm primary",type:"button",onclick:()=>composeModal([o.id])},svg("mail"),"Написати"):(has(o,"Сайт")?h("button",{class:"btn sm",type:"button",onclick:()=>findEmailFor(o)},svg("search"),"Знайти email"):h("button",{class:"btn sm",type:"button",onclick:()=>openLead(o.id)},"Додати контакт")),
+        h("button",{class:"btn sm",type:"button",title:"Бот пропускатиме цього ліда",onclick:()=>bulkUpdate([o.id],{"Статус":"Пауза"})},"Пауза"),
+        h("button",{class:"btn sm danger",type:"button",onclick:()=>bulkUpdate([o.id],{"Статус":"Не писати"})},"Не писати"))));
+  });
+  const readyIds=queue.filter(readySend).slice(0,15).map(o=>o.id);
+  v.append(h("div",{class:"card",id:"triage"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Розбір нових лідів"),h("p",null,"Ліди зі статусом «Новий»: спершу ті, що з'явилися після вашого останнього перегляду.")),
+    h("div",{class:"right"},
+      canScan.length?btn("Знайти email усім ("+Math.min(canScan.length,12)+")","",()=>scanMany(canScan.slice(0,12).map(o=>o.id)),"search"):"",
+      readyIds.length?btn("Написати готовим ("+readyIds.length+")","",()=>composeModal(readyIds),"mail"):"",
+      fresh.length?btn("Позначити переглянутими","",()=>{markSeen();toast("Готово");render()},"check"):"")),
+    h("div",{class:"card-body"},queue.length?[list,queue.length>lim?h("div",{class:"more hint"},"Показано "+Math.min(lim,queue.length)+" із "+queue.length+" ",h("button",{class:"btn sm",type:"button",onclick:()=>{S.findLimit=lim+15;render()}},"Показати ще")):""]:h("div",{class:"empty"},"Нових лідів немає. Запустіть пошук ботом або додайте компанії за сайтом вище."))));
+  paintFound();
+}
+/* ---- готові до листа на вкладці «Розсилка» ---- */
+function readyCard(ready){
+  const top=ready.slice(0,8);
+  return h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Готові до першого листа"),h("p",null,"Є email, статус «Новий». Напишіть самі, не чекаючи бота.")),
+    h("div",{class:"right"},ready.length?btn("Написати перших "+Math.min(10,ready.length),"",()=>composeModal(ready.slice(0,10).map(o=>o.id)),"mail"):"")),
+    h("div",{class:"card-body"},top.length?top.map(o=>h("div",{class:"activity-row",style:"grid-template-columns:34px 1fr auto auto"},h("div",{class:"initials"},initials(o["Компанія"])),h("div",null,h("b",{style:"cursor:pointer",onclick:()=>openLead(o.id)},o["Компанія"]),h("small",{style:"display:block"},[o["Ніша"],o["Email"]].filter(Boolean).join(" · "))),pill(o["Пріоритет"],prCls(o["Пріоритет"])),btn("Написати","sm",()=>composeModal([o.id]),"mail"))):h("div",{class:"empty"},"Готових лідів немає."),
+      ready.length>8?h("div",{class:"hint"},"і ще "+(ready.length-8)+" у списку лідів"):""));
+}
+function bootView(){const v=$("view");v.textContent="";v.append(h("div",{class:"page-head"},h("div",null,h("h1",null,"Завантаження…"),h("p",null,"Читаю таблицю"))));for(let i=0;i<3;i++)v.append(h("div",{class:"skel"}))}
+
 /* ================= пошук і решта ================= */
 function runSearch(q){
   const box=$("sres");box.textContent="";q=q.trim().toLowerCase();
@@ -1282,7 +1939,11 @@ function runSearch(q){
   R.forEach(o=>box.append(h("div",{class:"sres",onclick:()=>{box.classList.remove("on");$("gsearch").value="";openLead(o.id)}},h("div",{class:"initials"},initials(o["Компанія"])),h("div",{style:"flex:1;min-width:0"},h("b",null,o["Компанія"]),h("small",null,o["Ніша"]||o["Email"]||"")),pill(stOf(o)||"—",stCls(stOf(o))))));
 }
 $("gsearch").oninput=e=>runSearch(e.target.value);
-$("gsearch").onkeydown=e=>{if(e.key==="Enter"){S.f.q=e.target.value;S.f.st="";S.f.pr="";S.f.niche="";S.f.noEmail=false;$("sres").classList.remove("on");go("leads")}};
+$("gsearch").onkeydown=e=>{
+  const items=[...$("sres").querySelectorAll(".sres")];
+  if(items.length&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();let i=items.findIndex(x=>x.classList.contains("sel"));items.forEach(x=>x.classList.remove("sel"));i=e.key==="ArrowDown"?(i+1)%items.length:(i<=0?items.length-1:i-1);items[i].classList.add("sel");items[i].scrollIntoView({block:"nearest"});return}
+  if(e.key==="Enter"){const cur=items.find(x=>x.classList.contains("sel"));if(cur){cur.click();return}S.f.q=e.target.value;S.f.st="";S.f.pr="";S.f.niche="";S.f.noEmail=false;$("sres").classList.remove("on");go("leads")}};
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"")&&!document.querySelector(".overlay.on")){e.preventDefault();$("gsearch").focus()}});
 document.addEventListener("click",e=>{if(!e.target.closest(".search"))$("sres").classList.remove("on")});
 $("reload").onclick=async()=>{const b=$("reload");b.classList.add("spin");await load();b.classList.remove("spin");toast(S.ok?"Оновлено":"Не вдалося оновити",!S.ok)};
 $("showTest").onchange=()=>{try{localStorage.setItem("warrio_showtest",$("showTest").checked?"1":"")}catch(e){}render()};
@@ -1290,7 +1951,7 @@ try{$("showTest").checked=!!localStorage.getItem("warrio_showtest")}catch(e){}
 $("theme").onclick=()=>{const d=document.documentElement;const n=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("warrio_theme",n)}catch(e){}};
 try{const t=localStorage.getItem("warrio_theme");if(t)document.documentElement.dataset.theme=t;else if(matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark"}catch(e){}
 const t0=location.hash.slice(1);if(PAGES[t0])S.tab=t0;
-buildNav();load();
+buildNav();bootView();load();
 setInterval(()=>{if(!document.hidden&&!document.querySelector(".overlay.on,.drawer.on"))load(true)},REFRESH_MS);
 </script>
 </body>
