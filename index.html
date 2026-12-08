@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warrio-бот: панель</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--mut:#6b7280;--line:#e5e7eb;--acc:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--bar:#dbeafe}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaed;--mut:#9aa3af;--line:#262b35;--acc:#60a5fa;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--bar:#1e3a5f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 12px}
+.mut{color:var(--mut);font-size:13px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{padding:12px;border:1px solid var(--line);border-radius:10px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{color:var(--mut);font-size:13px}
+.step{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;margin:8px 0}
+.track{background:var(--line);border-radius:6px;height:22px;overflow:hidden}
+.fill{height:100%;background:var(--acc);border-radius:6px;min-width:2px;transition:width .4s}
+.step .n{text-align:right;font-variant-numeric:tabular-nums}
+.reply{border-top:1px solid var(--line);padding:10px 0}
+.reply:first-child{border-top:0}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line);margin-right:6px}
+.t-ok{color:var(--ok);border-color:var(--ok)}.t-bad{color:var(--bad);border-color:var(--bad)}.t-warn{color:var(--warn);border-color:var(--warn)}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.log div{padding:4px 0;border-top:1px solid var(--line)}
+.log div:first-child{border-top:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.wrapc{white-space:normal;min-width:200px}
+th{color:var(--mut);font-weight:600;font-size:13px}
+#err{display:none;border-color:var(--bad);color:var(--bad)}
+#err small{color:var(--mut);display:block;margin-top:6px}
+.empty{color:var(--mut);padding:6px 0}
+@media (max-width:520px){.step{grid-template-columns:90px 1fr 70px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Warrio-бот: панель</h1>
+    <div class="mut" id="stamp">Завантаження…</div>
+  </div>
+  <div class="tools">
+    <label class="mut"><input type="checkbox" id="hideTest" checked style="padding:0"> без тестових лідів (id 999)</label>
+    <button id="reload">Оновити</button>
+    <button id="pick">Відкрити CSV…</button>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </div>
+</header>
+
+<div class="card" id="err"><b id="errmsg"></b><small id="errhint"></small></div>
+
+<div class="card"><h2>Воронка</h2>
+  <div class="kpis" id="kpis"></div>
+  <div id="funnel" style="margin-top:14px"></div>
+</div>
+
+<div class="card"><h2>Відповіді</h2><div id="replies"></div></div>
+
+<div class="card"><h2>Лог бота</h2><div class="log" id="log"></div></div>
+
+<div class="card"><h2>Усі ліди</h2>
+  <div class="tools">
+    <input id="q" placeholder="Пошук за назвою, нішею…" style="flex:1;min-width:180px">
+    <select id="st"><option value="">Усі статуси</option></select>
+  </div>
+  <div class="tablewrap"><table><thead><tr>
+    <th>id</th><th>Компанія</th><th>Ніша</th><th>Пріоритет</th><th>Статус</th><th>Лист</th><th>Відповідь</th>
+  </tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="mut" id="count" style="margin-top:8px"></div>
+</div>
+</div>
+
+<script>
+// ===== Налаштування =====
+const SHEET_ID = "10Uz97CGF-zKhWHqjdeSkoJhNm--sARq9uMa6opY-tug";
+const SHEET_NAME = "Ліди";
+const REFRESH_MS = 60000;
+// ========================
+
+const $ = id => document.getElementById(id);
+let ALL = [];
+
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++} else q=false }
+      else cell+=c;
+    }else if(c==='"') q=true;
+    else if(c===','){row.push(cell);cell=""}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell="";rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==""||row.length){row.push(cell);rows.push(row)}
+  return rows;
+}
+function toLeads(text){
+  const rows=parseCSV(text).filter(r=>r.some(x=>x.trim()!==""));
+  if(!rows.length)return[];
+  const head=rows[0].map(h=>h.trim());
+  return rows.slice(1).map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]||"").trim());return o}).filter(o=>o["id"]||o["Компанія"]);
+}
+
+const has = (o,k)=>(o[k]||"")!=="";
+function stage(o){
+  const s=(o["Статус"]||"").toLowerCase();
+  const replied = has(o,"Дата відповіді")||has(o,"ID відповіді")||s.includes("відпов");
+  const sent = replied||has(o,"Дата листа")&&!s.includes("чернет")||s.includes("надіслан")||s.includes("нагад");
+  const draft = sent||has(o,"Тема")||has(o,"Message ID")||s.includes("чернет");
+  return {draft,sent,replied};
+}
+function replyTag(txt){
+  const m=(txt||"").match(/^\s*\[([^\]]+)\]\s*(.*)$/s);
+  if(!m)return{tag:"",rest:txt||""};
+  return{tag:m[1],rest:m[2]};
+}
+function tagClass(t){
+  t=t.toLowerCase();
+  if(t.includes("не цікаво")||t.includes("відмов")||t.includes("спам"))return"t-bad";
+  if(t.includes("цікаво")||t.includes("демо")||t.includes("так"))return"t-ok";
+  return"t-warn";
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function data(){return $("hideTest").checked?ALL.filter(o=>o["id"]!=="999"):ALL}
+
+function render(){
+  const L=data();
+  const st=L.map(stage);
+  const found=L.length,
+    draft=st.filter(s=>s.draft).length,
+    sent=st.filter(s=>s.sent).length,
+    replied=st.filter(s=>s.replied).length;
+  const paused=L.filter(o=>(o["Статус"]||"").toLowerCase().includes("пауз")).length;
+  const withEmail=L.filter(o=>has(o,"Email")).length;
+
+  const k=$("kpis");k.textContent="";
+  [[found,"знайдено"],[withEmail,"з email"],[draft,"чернеток і листів"],[sent,"надіслано"],[replied,"відповіли"],[paused,"на паузі"]].forEach(([n,t])=>{
+    const d=el("div","kpi");d.append(el("b","",n),el("span","",t));k.append(d)});
+
+  const f=$("funnel");f.textContent="";
+  [["Знайдено",found],["Чернетка",draft],["Надіслано",sent],["Відповіли",replied]].forEach(([name,n])=>{
+    const r=el("div","step"),tr=el("div","track"),fl=el("div","fill");
+    fl.style.width=(found?n/found*100:0)+"%";tr.append(fl);
+    const pct=found?Math.round(n/found*100):0;
+    r.append(el("div","",name),tr,el("div","n",n+" · "+pct+"%"));f.append(r)});
+
+  // відповіді
+  const R=L.filter(o=>has(o,"Підсумок відповіді")||has(o,"Дата відповіді"))
+    .sort((a,b)=>(b["Дата відповіді"]||"").localeCompare(a["Дата відповіді"]||""));
+  const rp=$("replies");rp.textContent="";
+  if(!R.length)rp.append(el("div","empty","Відповідей поки немає."));
+  R.forEach(o=>{
+    const {tag,rest}=replyTag(o["Підсумок відповіді"]);
+    const d=el("div","reply");
+    const h=el("div");
+    h.append(el("b","",o["Компанія"]||"—"));
+    h.append(document.createTextNode(" "));
+    if(tag){h.append(el("span","tag "+tagClass(tag),tag))}
+    h.append(el("span","mut",o["Дата відповіді"]||""));
+    d.append(h,el("div","",rest||"(без підсумку)"));
+    rp.append(d)});
+
+  // лог
+  const G=L.filter(o=>has(o,"Лог бота"))
+    .sort((a,b)=>(b["Лог бота"]||"").localeCompare(a["Лог бота"]||""));
+  const lg=$("log");lg.textContent="";
+  if(!G.length)lg.append(el("div","empty","Записів у логу поки немає."));
+  G.forEach(o=>lg.append(el("div","",(o["Компанія"]||"—")+" — "+o["Лог бота"])));
+
+  // таблиця
+  const sel=$("st"),cur=sel.value;
+  const statuses=[...new Set(L.map(o=>o["Статус"]).filter(Boolean))];
+  sel.textContent="";sel.append(new Option("Усі статуси",""));
+  statuses.forEach(s=>sel.append(new Option(s,s)));
+  sel.value=statuses.includes(cur)?cur:"";
+  renderRows();
+}
+function renderRows(){
+  const q=$("q").value.trim().toLowerCase(),s=$("st").value;
+  const L=data().filter(o=>(!s||o["Статус"]===s)&&(!q||((o["Компанія"]||"")+" "+(o["Ніша"]||"")).toLowerCase().includes(q)));
+  const tb=$("rows");tb.textContent="";
+  L.forEach(o=>{
+    const tr=el("tr");
+    const {tag}=replyTag(o["Підсумок відповіді"]);
+    [o["id"],o["Компанія"],o["Ніша"],o["Пріоритет"],o["Статус"],o["Дата листа"],tag||o["Дата відповіді"]].forEach((v,i)=>{
+      const td=el("td",i===2?"wrapc":"",v||"");tr.append(td)});
+    tb.append(tr)});
+  $("count").textContent="Показано "+L.length+" із "+data().length;
+}
+
+function showErr(msg,hint){const e=$("err");e.style.display="block";$("errmsg").textContent=msg;$("errhint").textContent=hint||""}
+function hideErr(){$("err").style.display="none"}
+function stamp(src){$("stamp").textContent="Оновлено "+new Date().toLocaleTimeString("uk-UA")+" · "+src}
+
+async function load(){
+  const url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(SHEET_NAME)+"&_="+Date.now();
+  try{
+    const r=await fetch(url);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const t=await r.text();
+    if(t.trim().startsWith("<"))throw new Error("таблиця не публічна");
+    ALL=toLeads(t);hideErr();render();stamp("Google-таблиця");
+  }catch(e){
+    showErr("Не вдалося прочитати таблицю ("+e.message+").",
+      "Перевірте: Доступ → «Усі, хто має посилання» → «Читач». Або натисніть «Відкрити CSV…» і виберіть файл, завантажений із таблиці (Файл → Завантажити → CSV, аркуш «Ліди»).");
+  }
+}
+
+$("reload").onclick=load;
+$("hideTest").onchange=render;
+$("q").oninput=renderRows;$("st").onchange=renderRows;
+$("pick").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{ALL=toLeads(String(rd.result));hideErr();render();stamp("файл "+f.name)};
+  rd.readAsText(f,"utf-8");
+};
+load();setInterval(load,REFRESH_MS);
+</script>
+</body>
+</html>
