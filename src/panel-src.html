@@ -1105,6 +1105,7 @@ function vSettings(v){
 /* ================= v3: нові можливості ================= */
 const hostOf=u=>{u=norm(u).toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"");return u.split(/[\/?#]/)[0]};
 const digitsOf=v=>String(v||"").replace(/\D/g,"");
+function intlPhone(v){let d=digitsOf(v);if(d.length===10&&d[0]==="0")d="38"+d;return d}
 function normPhone(v){let d=digitsOf(v);if(d.length===12&&d.startsWith("380"))d=d.slice(2);return d}
 function siteHref(u){u=norm(u);if(!u)return"";return /^https?:\/\//i.test(u)?u:"https://"+u}
 function dupOf(lead,skipId){
@@ -1113,6 +1114,9 @@ function dupOf(lead,skipId){
 }
 const needV3=()=>{if(S.version<3){toast("Оновіть скрипт у таблиці до версії 3: Налаштування → Підключення",true);go("settings");return false}return true};
 const canMail=o=>validEmail(o["Email"])&&!["Не писати","Відповів"].includes(stOf(o));
+const canWriteTo=o=>!["Не писати","Відповів"].includes(stOf(o));
+const liveSend=()=>!!(S.canWrite&&S.version>=3);
+const gmailCompose=(to,su,body)=>"https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(to||"")+"&su="+encodeURIComponent(su||"")+"&body="+encodeURIComponent(body||"");
 /* ---- «нові» ліди: усе, що з'явилося після вашого останнього перегляду ---- */
 const SEEN_KEY="warrio_seen_max";
 function maxLeadId(){return S.leads.reduce((m,o)=>{const n=Number(o.id);return n<900&&n>m?n:m},0)}
@@ -1124,7 +1128,7 @@ function rowActions(o){
   const b=(icon,title,fn,cls)=>h("button",{class:"ra-btn "+(cls||""),title,"aria-label":title,type:"button",onclick:e=>{e.stopPropagation();fn()}},svg(icon));
   const noMail=!validEmail(o["Email"]);
   return h("div",{class:"row-actions"},
-    canMail(o)?b("mail","Написати лист",()=>composeModal([o.id]),"main"):"",
+    canWriteTo(o)?b("mail","Написати лист",()=>composeModal([o.id]),"main"):"",
     noMail&&has(o,"Сайт")?b("search","Знайти email на сайті",()=>findEmailFor(o)):"",
     b("edit","Відкрити картку",()=>openLead(o.id)));
 }
@@ -1145,10 +1149,13 @@ function leadTop(o){
   const wrap=h("div");
   wrap.append(h("div",{class:"journey"},steps.map(([t,on],i)=>[i?h("span",{class:"jline"+(on?" on":"")}):"",h("span",{class:"jstep"+(on?" on":"")},on?svg("check"):"",t)])));
   wrap.append(h("div",{class:"lead-links"},
-    canMail(o)?h("button",{class:"btn sm primary",type:"button",onclick:()=>{closeAll();composeModal([o.id])}},svg("mail"),"Написати"):"",
+    canWriteTo(o)?h("button",{class:"btn sm primary",type:"button",onclick:()=>{closeAll();composeModal([o.id])}},svg("mail"),"Написати лист"):"",
     !validEmail(o["Email"])&&has(o,"Сайт")?h("button",{class:"btn sm",type:"button",onclick:()=>{closeAll();findEmailFor(o)}},svg("search"),"Знайти email"):"",
     has(o,"Сайт")?link("globe","Сайт ↗",siteHref(o["Сайт"])):"",
     has(o,"Телефон")?link("phone",o["Телефон"],"tel:"+digitsOf(o["Телефон"])):"",
+    has(o,"Телефон")?link("chat","Viber","viber://chat?number=%2B"+intlPhone(o["Телефон"])):"",
+    has(o,"Телефон")?link("chat","WhatsApp","https://wa.me/"+intlPhone(o["Телефон"])):"",
+    has(o,"Телефон")?link("chat","Telegram","https://t.me/+"+intlPhone(o["Телефон"])):"",
     validEmail(o["Email"])?link("mail","mailto","mailto:"+norm(o["Email"])):"",
     g?link("chat","Gmail ↗",g):""));
   return wrap;
@@ -1182,15 +1189,15 @@ function finalMail(o,subject,text,sigOn,footOn){
 function sentToday(){const t=kyivToday();return S.leads.filter(o=>dayKey(o["Дата листа"])===t&&stage(o).sent).length}
 function composeModal(ids,opts){
   opts=opts||{};
-  if(!needWrite()||!needV3())return;
   ids=[].concat(ids).map(String);
-  if(ids.length>1)return bulkComposeModal(ids,opts);
+  if(ids.length>1){if(!needWrite()||!needV3())return;return bulkComposeModal(ids,opts)}
+  const live=liveSend();
   const o=byId(ids[0]);if(!o)return;
   const st=stOf(o);
   const tpls=composeTemplates(o);
   const first=(st.toLowerCase().startsWith("чернет")&&tpls.find(t=>t.id==="bot"))||tpls.find(t=>t.id.startsWith("t"))||tpls.find(t=>t.id==="bt")||tpls[tpls.length-1];
   const emailIn=h("input",{type:"email",placeholder:"email@компанії.ua",value:o["Email"]||""});
-  const scanBtn=has(o,"Сайт")?h("button",{class:"btn sm",type:"button",onclick:async e=>{
+  const scanBtn=has(o,"Сайт")&&live?h("button",{class:"btn sm",type:"button",onclick:async e=>{
     e.currentTarget.disabled=true;toast("Шукаю email на сайті…");
     try{const r=await api("scanSite",{url:siteHref(o["Сайт"])});if(r.emails.length){emailIn.value=r.emails[0];toast("Знайдено: "+r.emails.join(", "))}else toast("На сайті email не знайдено",true)}catch(x){}
     e.currentTarget.disabled=false}},svg("search"),"Знайти на сайті"):"";
@@ -1209,11 +1216,15 @@ function composeModal(ids,opts){
   if(st.toLowerCase().startsWith("чернет")&&has(o,"Тема"))warns.push(["Бот уже підготував чернетку в Gmail. Після відправлення звідси її буде видалено, щоб не було дубля.",false]);
   if(st==="Не писати")warns.push(["Лід позначений «Не писати». Зніміть позначку в картці, щоб написати.",true]);
   if(st==="Відповів")warns.push(["Лід уже відповів. Продовжуйте розмову у вкладці «Відповіди».",true]);
-  const blocked=warns.some(w=>w[1]);
+  if(!live)warns.unshift([S.canWrite?"Скрипт у таблиці старіший за v3, тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Оновіть скрипт: Налаштування → Підключення.":"Запис не підключено (режим перегляду), тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Підключити запис: Налаштування → Підключення.",false]);
+  const blocked=warns.some(w=>w[1])||!live;
   const lim=parseInt(setting("ЛІМІТ_НА_ДЕНЬ","10"),10),sent=sentToday();
   if(Number.isFinite(lim)&&lim>0&&sent>=lim)warns.push(["Сьогодні вже надіслано "+sent+" листів, денний ліміт бота "+lim+". Ліміт стосується бота, але розумно не надсилати багато за день.",false]);
   const sendBtn=h("button",{class:"btn primary",type:"button",disabled:blocked},svg("send"),"Надіслати зараз");
   const draftBtn=h("button",{class:"btn",type:"button",disabled:blocked},"Чернетка в Gmail");
+  const curMail=()=>finalMail(o,subj.value,text.value,sig.checked,foot.checked);
+  const copyBtn=h("button",{class:"btn",type:"button",onclick:async()=>{const f=curMail();try{await navigator.clipboard.writeText((f.subject?f.subject+"\n\n":"")+f.body);toast("Скопійовано")}catch(e){toast("Не вдалося скопіювати: виділіть текст вручну",true)}}},"Копіювати");
+  const webBtn=h("button",{class:"btn",type:"button",onclick:()=>{const f=curMail();window.open(gmailCompose(norm(emailIn.value),f.subject,f.body),"_blank","noopener")}},"Відкрити в Gmail ↗");
   const note=h("div",{class:"hint",style:"flex:1;min-width:160px"});
   async function run(send){
     const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
@@ -1250,7 +1261,7 @@ function composeModal(ids,opts){
     miss,
     h("details",{open:true},h("summary",{style:"cursor:pointer;font-weight:600;margin-bottom:8px"},"Так побачить одержувач"),prev),
     tpls.length===1&&first.id==="def"?h("div",{class:"hint",style:"margin-top:8px"},"Це базовий зразок: відредагуйте під себе або створіть власний у вкладці «Шаблони» (тип «Перший лист»)."):""),
-    [note,btn("Скасувати","",closeAll),draftBtn,sendBtn],true);
+    [note,btn("Скасувати","",closeAll),copyBtn,webBtn,draftBtn,sendBtn],true);
   applyTpl();
   setTimeout(()=>text.focus(),40);
 }
