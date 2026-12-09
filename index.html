@@ -173,7 +173,14 @@ tr.row{cursor:pointer;transition:background .15s}
 tr.row:hover{background:rgba(106,82,245,.06)}
 tr.row.sel{background:rgba(106,82,245,.1)}
 td b{font-weight:600}td small{display:block;color:var(--muted);font-size:12px}
-input[type=checkbox]{accent-color:var(--violet);width:16px;height:16px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:19px;height:19px;margin:0;flex:none;border-radius:6px;border:1.6px solid var(--fieldedge);background:var(--field);display:inline-grid;place-content:center;vertical-align:middle;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+input[type=checkbox]::after{content:"";width:10px;height:5px;margin-top:-2px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;transform:rotate(-45deg) scale(0);transition:transform .14s var(--ease)}
+input[type=checkbox]:checked{background:linear-gradient(135deg,var(--violet),var(--violet2));border-color:var(--violet);box-shadow:0 2px 8px rgba(106,82,245,.35)}
+input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1)}
+input[type=checkbox]:hover:not(:disabled){border-color:var(--violet2)}
+input[type=checkbox]:focus-visible{outline:3px solid rgba(106,82,245,.3);outline-offset:2px}
+input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
+td:has(>input[type=checkbox]),th:has(>input[type=checkbox]){width:44px;text-align:center}
 .bulk{position:sticky;bottom:12px;margin:12px 16px 4px;background:var(--night);color:#fff;border-radius:18px;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 18px 40px rgba(29,23,54,.4);z-index:5}
 .bulk b{margin-right:4px}
 .bulk .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.18);box-shadow:none}
@@ -234,7 +241,7 @@ html[data-theme="dark"] .day{background:rgba(255,255,255,.05);box-shadow:inset 0
 .overlay{position:fixed;inset:0;background:rgba(26,20,52,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:50;display:none;place-items:center;padding:20px}
 .overlay.on{display:grid}
 .overlay.drawer-on{display:block}
-.drawer{position:fixed;right:-560px;top:28px;width:min(500px,100% - 20px);height:calc(100vh - 56px);overflow:auto;z-index:51;padding:22px;border-radius:26px 0 0 26px;background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.78));backdrop-filter:blur(34px) saturate(190%);-webkit-backdrop-filter:blur(34px) saturate(190%);box-shadow:-20px 20px 60px rgba(30,20,80,.2);transition:right .3s var(--ease)}
+.drawer{position:fixed;right:-560px;top:28px;width:min(500px,100% - 20px);height:calc(100vh - 56px);overflow:auto;z-index:51;padding:22px 22px 0;border-radius:26px 0 0 26px;background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.78));backdrop-filter:blur(34px) saturate(190%);-webkit-backdrop-filter:blur(34px) saturate(190%);box-shadow:-20px 20px 60px rgba(30,20,80,.2);transition:right .3s var(--ease)}
 html[data-theme="dark"] .drawer{background:linear-gradient(rgba(34,27,62,.95),rgba(26,20,48,.92))}
 .drawer.on{right:0}
 .drawer h3{margin:0;font-size:22px;font-weight:600}
@@ -323,7 +330,9 @@ html[data-theme="dark"] .cwarn{color:var(--amber)}
 .jstep.on{background:var(--green-bg);color:var(--green)}
 .jline{width:12px;height:2px;background:var(--line);border-radius:2px}
 .jline.on{background:var(--green)}
-.drawer-foot{position:sticky;bottom:0;margin:14px -22px -22px;padding:14px 22px;display:flex;gap:8px;flex-wrap:wrap;background:var(--panel);border-top:1px solid var(--line)}
+.drawer-foot{position:sticky;bottom:0;z-index:3;margin:18px -22px 0;padding:14px 22px calc(14px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -12px 26px rgba(30,20,80,.07)}
+.drawer-foot>.btn{justify-content:center;white-space:nowrap}
+.drawer-foot>.btn.primary:first-child{grid-column:1/-1;padding:12px 17px;font-size:14px}
 /* завантаження */
 .skel{border-radius:18px;background:linear-gradient(90deg,var(--field),rgba(255,255,255,.3),var(--field));background-size:200% 100%;animation:sk 1.2s linear infinite;height:96px;margin-bottom:12px}
 @keyframes sk{to{background-position:-200% 0}}
@@ -548,9 +557,14 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
-    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl, b.html));
     if (a === 'remindLead') return reply_(remindLead_(b.id, b.body, !!b.send, b.tpl));
     if (a === 'addNote') return reply_(addNote_(b.id, b.type, b.text));
+    if (a === 'tgStatus') return reply_(tgStatus_());
+    if (a === 'tgPairStart') return reply_(tgPairStart_());
+    if (a === 'tgPairCheck') return reply_(tgPairCheck_());
+    if (a === 'tgTest') return reply_(tgTest_());
+    if (a === 'tgEnable') return reply_(tgEnable_(!!b.on));
     if (a === 'tagLeads') return reply_(tagLeads_(b.ids || [], b.add || [], b.remove || []));
     return reply_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
@@ -757,6 +771,150 @@ function hist_(id, type, text) {
     rg.setValues([[now_(), String(id), type, String(text || '').slice(0, 1500)]]);
   } catch (e) {}
 }
+
+// ====== Telegram-сповіщення ТІЛЬКИ власнику (окремий бот, не пов'язаний з ботом n8n) ======
+// Токен бота зберігається лише у «Властивостях скрипта» (TG_TOKEN), у таблиці й панелі його немає.
+// Бот нічого не приймає й ні на що не реагує: лише надсилає вам повідомлення в один чат (TG_CHAT).
+const SHEET_SNAP = 'Службове';
+function tgConf_() {
+  const p = PropertiesService.getScriptProperties();
+  return { token: p.getProperty('TG_TOKEN') || '', chat: p.getProperty('TG_CHAT') || '' };
+}
+function tgCall_(method, payload) {
+  const c = tgConf_();
+  if (!c.token) return { ok: false, description: 'Не задано TG_TOKEN у властивостях скрипта' };
+  try {
+    const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + c.token + '/' + method, {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(payload || {}), muteHttpExceptions: true
+    });
+    return JSON.parse(r.getContentText());
+  } catch (e) {
+    return { ok: false, description: String(e).split(c.token).join('***').slice(0, 160) };
+  }
+}
+function tgSend_(text) {
+  const c = tgConf_();
+  if (!c.chat) return { ok: false, description: 'Чат ще не підключено' };
+  return tgCall_('sendMessage', { chat_id: c.chat, text: String(text).slice(0, 3800), disable_web_page_preview: true });
+}
+function tgHasTrigger_() {
+  return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'notifyTick'; });
+}
+function tgStatus_() {
+  const c = tgConf_();
+  let bot = '';
+  if (c.token) { const me = tgCall_('getMe', {}); bot = me.ok ? me.result.username : ''; }
+  let trig = false;
+  try { trig = tgHasTrigger_(); } catch (e) {}
+  return { ok: true, hasToken: !!c.token, tokenOk: !!bot, bot: bot, linked: !!c.chat, enabled: trig };
+}
+function tgPairStart_() {
+  const c = tgConf_();
+  if (!c.token) return { ok: false, error: 'Спершу додайте TG_TOKEN у властивості скрипта (Налаштування проєкту → Властивості скрипта)' };
+  const me = tgCall_('getMe', {});
+  if (!me.ok) return { ok: false, error: 'Telegram не прийняв токен: ' + (me.description || '') };
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  PropertiesService.getScriptProperties().setProperty('TG_PAIR', code + '|' + (new Date().getTime() + 10 * 60 * 1000));
+  return { ok: true, code: code, bot: me.result.username };
+}
+function tgPairCheck_() {
+  const p = PropertiesService.getScriptProperties();
+  const pair = String(p.getProperty('TG_PAIR') || '').split('|');
+  if (pair.length < 2 || new Date().getTime() > Number(pair[1])) return { ok: false, error: 'Код підключення застарів. Натисніть «Підключити чат» ще раз' };
+  const up = tgCall_('getUpdates', { limit: 50, timeout: 0 });
+  if (!up.ok) return { ok: false, error: 'Telegram: ' + (up.description || 'помилка getUpdates') };
+  const hit = (up.result || []).filter(function (u) {
+    return u.message && u.message.chat && u.message.chat.type === 'private' && String(u.message.text || '').trim() === '/start ' + pair[0];
+  }).pop();
+  if (!hit) return { ok: false, error: 'Ще не бачу вашого натискання Start. Відкрийте посилання, натисніть Start у Telegram і повторіть' };
+  p.setProperty('TG_CHAT', String(hit.message.chat.id));
+  p.deleteProperty('TG_PAIR');
+  tgSend_('✅ Warrio: сповіщення підключено. Тут будуть відповіді лідів, помилки та підсумки. Цей бот лише повідомляє вас і команд не приймає.');
+  journal_('Telegram підключено', 'чат власника');
+  return { ok: true };
+}
+function tgTest_() {
+  const r = tgSend_('🔔 Тест: сповіщення Warrio працюють. ' + now_());
+  return r.ok ? { ok: true } : { ok: false, error: r.description || 'Не вдалося надіслати' };
+}
+function tgEnable_(on) {
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'notifyTick') ScriptApp.deleteTrigger(t); });
+    if (on) {
+      if (!tgConf_().chat) return { ok: false, error: 'Спершу підключіть чат' };
+      notifyTick(true, true); // перший знімок без сповіщень (замок уже тримає doPost)
+      ScriptApp.newTrigger('notifyTick').timeBased().everyMinutes(5).create();
+    }
+    journal_(on ? 'Сповіщення Telegram увімкнено' : 'Сповіщення Telegram вимкнено', '');
+    return { ok: true, enabled: !!on };
+  } catch (e) {
+    return { ok: false, error: 'Скрипту потрібен дозвіл керувати тригерами. Відкрийте Apps Script, виберіть функцію setupTelegramTrigger, натисніть «Виконати» й погодьтесь на доступ. Деталі: ' + String(e).slice(0, 100) };
+  }
+}
+// Запускається з редактора Apps Script вручну, якщо панель не змогла створити тригер.
+function setupTelegramTrigger() { Logger.log(JSON.stringify(tgEnable_(true))); }
+function setting_(name, def) {
+  try {
+    const T = table_(SHEET_SETTINGS);
+    const iK = T.head.indexOf('Ключ'), iV = T.head.indexOf('Значення');
+    const r = T.rows.filter(function (x) { return String(x[iK]) === name; })[0];
+    if (r && String(r[iV]).trim() !== '') return String(r[iV]).trim();
+  } catch (e) {}
+  return def;
+}
+const tgOn_ = function (name) { return !/^(ні|no|false|0|off)/i.test(setting_(name, 'так')); };
+// Раз на 5 хвилин порівнює таблицю зі знімком і шле один підсумок власнику.
+function notifyTick(silent, holdsLock) {
+  const own = holdsLock !== true;
+  const lock = LockService.getScriptLock();
+  if (own && !lock.tryLock(5000)) return;
+  try {
+    const T = table_(SHEET_LEADS);
+    const H = T.head, iId = H.indexOf('id');
+    if (iId < 0) return;
+    const col = function (n) { return H.indexOf(n); };
+    const snapSh = sheet_(SHEET_SNAP, ['id', 'Статус', 'Відповідь', 'Лог']);
+    const old = {};
+    const hadSnap = snapSh.getLastRow() > 1;
+    if (hadSnap) snapSh.getRange(2, 1, snapSh.getLastRow() - 1, 4).getDisplayValues().forEach(function (r) { old[r[0]] = r; });
+    const fresh = [], replies = [], errors = [];
+    let sent = 0, drafts = 0;
+    const out = [];
+    T.rows.forEach(function (r) {
+      const id = String(r[iId]);
+      if (!id || id === '999') return;
+      const name = r[col('Компанія')] || id;
+      const st = String(r[col('Статус')] || ''), rep = String(r[col('Підсумок відповіді')] || ''), log = String(r[col('Лог бота')] || '');
+      out.push([id, st, rep.slice(0, 200), log.slice(0, 200)]);
+      const p = old[id];
+      if (!p) { fresh.push(name + (r[col('Ніша')] ? ' · ' + r[col('Ніша')] : '')); return; }
+      if (rep && rep.slice(0, 200) !== p[2]) replies.push('💬 ' + name + ': ' + rep.replace(/\s+/g, ' ').slice(0, 220));
+      if (st !== p[1]) {
+        if (st === 'Помилка') errors.push('⚠️ ' + name + (log ? ': ' + log.replace(/\s+/g, ' ').slice(0, 140) : ''));
+        else if (st === 'Надіслано' && log.indexOf('з панелі') < 0) sent++;
+        else if (/^чернет/i.test(st) && log.indexOf('з панелі') < 0) drafts++;
+      }
+    });
+    if (out.length) {
+      snapSh.getRange(2, 1, Math.max(snapSh.getLastRow(), 2), 4).clearContent();
+      const rg = snapSh.getRange(2, 1, out.length, 4);
+      rg.setNumberFormat('@');
+      rg.setValues(out);
+    }
+    if (silent === true || !hadSnap || !tgConf_().chat) return;
+    const parts = [];
+    if (tgOn_('TG_ВІДПОВІДІ') && replies.length) parts.push(replies.slice(0, 6).join('\n') + (replies.length > 6 ? '\n…і ще відповідей: ' + (replies.length - 6) : ''));
+    if (tgOn_('TG_ПОМИЛКИ') && errors.length) parts.push(errors.slice(0, 5).join('\n') + (errors.length > 5 ? '\n…і ще помилок: ' + (errors.length - 5) : ''));
+    if (tgOn_('TG_НОВІ_ЛІДИ') && fresh.length) parts.push('➕ Нових лідів: ' + fresh.length + '\n' + fresh.slice(0, 5).join('\n') + (fresh.length > 5 ? '\n…' : ''));
+    if (tgOn_('TG_ЛИСТИ') && (sent || drafts)) parts.push('✉️ Бот: надіслано листів ' + sent + ', чернеток ' + drafts);
+    if (parts.length) tgSend_('Warrio\n\n' + parts.join('\n\n'));
+  } catch (e) {
+    journal_('Помилка сповіщень', String(e).slice(0, 150));
+  } finally {
+    if (own) lock.releaseLock();
+  }
+}
+
 // Теги (списки лідів): додає й прибирає мітки одразу для багатьох лідів.
 function tagLeads_(ids, add, remove) {
   const T = ensureLeads_();
@@ -807,7 +965,7 @@ function manualSentToday_() {
 }
 
 // Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
-function sendLead_(id, subject, body, send, tpl) {
+function sendLead_(id, subject, body, send, tpl, html) {
   subject = String(subject || '').trim();
   body = String(body || '').trim();
   if (!subject) return { ok: false, error: 'Порожня тема листа' };
@@ -836,7 +994,11 @@ function sendLead_(id, subject, body, send, tpl) {
       });
     } catch (e) {}
   }
-  const draft = GmailApp.createDraft(to, subject, body);
+  // HTML-оформлення (необов'язково): текст лишається запасним варіантом для клієнтів без HTML
+  html = String(html || '');
+  if (html.length > 150000) return { ok: false, error: 'HTML-лист завеликий' };
+  html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const draft = html ? GmailApp.createDraft(to, subject, body, { htmlBody: html }) : GmailApp.createDraft(to, subject, body);
   const msg = send ? draft.send() : draft.getMessage();
   const th = msg.getThread();
   const set = {
@@ -854,7 +1016,7 @@ function sendLead_(id, subject, body, send, tpl) {
     if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
   });
   journal_(send ? 'Лист надіслано' : 'Чернетку створено', (o['Компанія'] || '') + ' · ' + to + ' · ' + subject);
-  hist_(id, send ? 'Лист' : 'Чернетка', subject + '\n\n' + body.slice(0, 600));
+  hist_(id, send ? 'Лист' : 'Чернетка', (html ? '[HTML] ' : '') + subject + '\n\n' + body.slice(0, 600));
   return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId(), sentToday: manualSentToday_(), sendMax: sendMax_() };
 }
 
@@ -1167,7 +1329,7 @@ function noteDiff(prev,next,ms){
   if(ev.length>12)act("sheet","…і ще змін у таблиці: "+(ev.length-12),{state:"info"});
   const w=S.watch;if(w){w.changes+=ev.length;w.entries.forEach(e=>actSet(e,{detail:"змін у таблиці: "+w.changes+" · останнє: "+ev[ev.length-1].text}))}}
 /* ---- підписи для викликів скрипта ---- */
-const NOLOG=new Set(["getThread"]);
+const NOLOG=new Set(["getThread","tgStatus"]);
 const ACT_KIND_OF={scanSite:"search",sendLead:"mail",draftReply:"mail",sendReply:"mail",remindLead:"mail",tagLeads:"lead",addLeads:"lead",updateLeads:"lead",deleteLeads:"lead",retryLeads:"lead",addNote:"lead"};
 function actLabel(a,p){
   const o=p&&p.id!=null?byId(p.id):null,c=o?o["Компанія"]:"";
@@ -1185,6 +1347,10 @@ function actLabel(a,p){
     case"deleteTemplate":return"Видаляю шаблон";
     case"addNote":return"Нотатка в історії: "+c;
     case"tagLeads":return"Теги для "+(p.ids||[]).length+" лід(ів)";
+    case"tgPairStart":return"Telegram: починаю підключення чату";
+    case"tgPairCheck":return"Telegram: перевіряю натискання Start";
+    case"tgTest":return"Telegram: тестове сповіщення";
+    case"tgEnable":return p.on?"Telegram: вмикаю сповіщення":"Telegram: вимикаю сповіщення";
     default:return a}}
 function actDone(a,p,j,ms){
   const t=" · "+secs(ms);
@@ -1198,7 +1364,7 @@ function actDone(a,p,j,ms){
 async function api(action,payload,quiet){
   const say=(m,e)=>{if(!quiet)toast(m,e)};
   if(!S.canWrite){say("Запис не підключено: Налаштування → Підключення",true);throw new Error("no write")}
-  const need=({sendLead:3,scanSite:3,remindLead:4,addNote:4,tagLeads:4})[action]||0;
+  const need=({sendLead:3,scanSite:3,remindLead:4,addNote:4,tagLeads:4,tgStatus:4,tgPairStart:4,tgPairCheck:4,tgTest:4,tgEnable:4})[action]||0;
   if(S.version<need){say("Оновіть скрипт у таблиці до версії "+need+" (Налаштування → Підключення)",true);throw new Error("old script")}
   if(S.version<2&&action!=="setSetting"&&action!=="updateLeads"&&action!=="deleteLeads"){say("Оновіть скрипт у таблиці до версії 2 (Налаштування → Підключення)",true);throw new Error("old script")}
   const lead=payload&&payload.id!=null?String(payload.id):(payload&&payload.ids&&payload.ids.length===1?String(payload.ids[0]):"");
@@ -1322,6 +1488,7 @@ function vOverview(v,L){
   const noMail=L.filter(o=>stOf(o)==="Новий"&&!validEmail(o["Email"]));
   const waiting=waitingReplies(L);
   v.append(pageHead("Огляд","Контроль пошуку, листів і відповідей Warrio-бота в одному місці.",btn("Імпорт списку","",()=>importModal(),"upload"),btn("Додати ліда","primary",()=>addModal(),"plus")));
+  if(mailPaused())v.append(pausedBanner());
   const stat=(cls,icon,lab,n,trend,tab,fn)=>h("div",{class:"card stat "+cls,onclick:()=>{if(fn)fn();go(tab)}},h("div",{class:"stat-icon"},svg(icon)),h("div",null,h("small",null,lab),h("strong",null,n),h("div",{class:"trend"},trend)),h("div",{class:"arrow"},svg("arrow")));
   v.append(h("div",{class:"grid stats"},
     stat("tint","users","Усього лідів",found,noMail.length+" без email","leads"),
@@ -1495,7 +1662,7 @@ function openLead(id){
   if(has(o,"Підсумок відповіді"))d.append(h("div",{class:"box"},h("h4",null,"Відповідь · "+(o["Дата відповіді"]||"")),tag?pill(tag,tagCls(tag)):"",h("pre",{style:"margin-top:6px"},rest),
     h("div",{style:"margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"},btn("Відкрити розмову","sm",()=>{S.conv=o.id;closeAll();go("replies")}),g?h("a",{class:"btn sm",href:g,target:"_blank",rel:"noopener"},"Gmail ↗"):"")));
   if(has(o,"Лог бота"))d.append(h("div",{class:"box"},h("h4",null,"Лог бота"),h("pre",null,o["Лог бота"])));
-  d.append(historyBox(o));
+  d.append(messengerBox(o));d.append(historyBox(o));
   if(has(o,"Нагадування"))d.append(h("div",{class:"box"},h("h4",null,"Нагадування"),h("pre",null,o["Нагадування"])));
   const save=h("button",{class:"btn primary",disabled:!S.canWrite,title:S.canWrite?"":"Підключіть запис у Налаштуваннях",onclick:async e=>{
     const fields={};
@@ -1622,16 +1789,34 @@ const SETTING_HELP={
   "ЛИСТ_HTML":"Перший лист іде в фірмовому оформленні Warrio (шапка, переваги, кнопка демо). Вимкнено: простий текст. Нагадування завжди простим текстом.","ПОШУК_УВІМКНЕНО":"Чи бот сам шукає нові компанії.","ПОШУКОВІ_ЗАПИТИ":"Через крапку з комою.","ЛІМІТ_ПОШУКУ":"Скільки нових сайтів перевіряти за запуск.","МІСТО":"Де шукати клієнтів.",
   "МОДЕЛЬ":"Модель Ollama.","OLLAMA_URL":"Адреса Ollama.","SEARXNG_URL":"Адреса SearXNG.","TELEGRAM_CHAT_ID":"Куди бот шле підсумки.","МОЄ_ІМ'Я":"Від чийого імені листи.",
   "ПІДПИС":"Додається під кожним листом.","ФУТЕР":"Позначка комерційного листа й спосіб відмовитися.","ДЕМО":"Посилання на демо в листах.","СТИЛЬ":"Тон листів.","ОПИС_ПРОДУКТУ":"Що бот знає про Warrio. Лише правда.",
-  "ШАБЛОН_ПЕРШОГО_ЛИСТА":"Зразок першого листа. Бот пише за ним, адаптуючи під компанію.","ШАБЛОН_НАГАДУВАННЯ":"Зразок нагадування.","ШАБЛОН_ВІДПОВІДІ":"Зразок для чернеток відповіді клієнту.","ЛІМІТ_З_ПАНЕЛІ":"Страховий ліміт листів, які можна надіслати з панелі за добу (скрипт v4). За замовчуванням 40, максимум 500."};
+  "ШАБЛОН_ПЕРШОГО_ЛИСТА":"Зразок першого листа. Бот пише за ним, адаптуючи під компанію.","ШАБЛОН_НАГАДУВАННЯ":"Зразок нагадування.","ШАБЛОН_ВІДПОВІДІ":"Зразок для чернеток відповіді клієнту.","ЛІМІТ_ДО_ПАУЗИ":"Службове: яким був ліміт на день до натискання «Зупинити розсилку».","ЛІМІТ_З_ПАНЕЛІ":"Страховий ліміт листів, які можна надіслати з панелі за добу (скрипт v4). За замовчуванням 40, максимум 500."};
 async function saveSettings(map){
   if(!needWrite())return false;
   try{for(const k of Object.keys(map)){await api("setSetting",{name:k,value:map[k],explain:SETTING_HELP[k]||""});
     const s=S.settings.find(x=>x["Ключ"]===k);if(s)s["Значення"]=map[k];else S.settings.push({"Ключ":k,"Значення":map[k],"Пояснення":SETTING_HELP[k]||""})}
     return true}catch(e){return false}
 }
+const mailPaused=()=>S.ok&&S.settings.length>0&&Number(setting("ЛІМІТ_НА_ДЕНЬ","10"))===0;
+async function pauseMail(){
+  if(!needWrite())return;
+  if(!await confirmBox("Зупинити розсилку?","Ліміт на день стане 0: бот не надсилатиме ні листи, ні нагадування, поки ви не відновите розсилку. Чернетки, плани й дати лишаються як є.","Зупинити"))return;
+  const cur=setting("ЛІМІТ_НА_ДЕНЬ","10");
+  if(await saveSettings({"ЛІМІТ_ДО_ПАУЗИ":cur,"ЛІМІТ_НА_ДЕНЬ":"0"})){act("sys","Розсилку зупинено",{state:"ok",detail:"ліміт на день був "+cur});toast("Розсилку зупинено");render()}
+}
+async function resumeMail(){
+  if(!needWrite())return;
+  const prev=parseInt(setting("ЛІМІТ_ДО_ПАУЗИ","10"),10);const lim=String(prev>0?prev:10);
+  if(await saveSettings({"ЛІМІТ_НА_ДЕНЬ":lim,"ЛІМІТ_ДО_ПАУЗИ":""})){act("sys","Розсилку відновлено",{state:"ok",detail:"ліміт на день: "+lim});toast("Розсилку відновлено: ліміт "+lim+" на день");render()}
+}
+function pausedBanner(){
+  return h("div",{class:"banner bad on",style:"display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px"},h("div",{style:"flex:1;min-width:200px"},h("b",null,"Розсилку зупинено."),h("div",{class:"hint",style:"color:inherit;opacity:.85"},"Ліміт на день 0: бот нічого не надсилає. Листи вручну з картки ліда можна писати.")),btn("Відновити розсилку","primary",resumeMail,"send"));
+}
 function vCampaign(v,L){
+  const paused=mailPaused();
   v.append(pageHead("Розсилка","Прогноз листів на найближчі дні. Вирішує бот у момент запуску, тут ви керуєте чергою, лімітами й датами.",
-    btn("Запустити розсилку зараз","primary",()=>runBot("mail"),"send"),btn("Спланувати автоматично","",()=>autoPlan(L),"cal"),btn("Очистити план","",()=>clearPlan(L))));
+    paused?btn("Відновити розсилку","primary",resumeMail,"send"):btn("Зупинити розсилку","danger",pauseMail,"pause"),
+    paused?"":btn("Запустити розсилку зараз","primary",()=>runBot("mail"),"send"),btn("Спланувати автоматично","",()=>autoPlan(L),"cal"),btn("Очистити план","",()=>clearPlan(L),"trash")));
+  if(paused)v.append(pausedBanner());
   const mode=setting("РЕЖИМ","схвалення");const limit=setting("ЛІМІТ_НА_ДЕНЬ","10");const fu=setting("НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","5");
   const lim=h("input",{type:"number",min:"0",value:limit,style:"width:80px"}),fuI=h("input",{type:"number",min:"0",value:fu,style:"width:80px"});
   const seg=h("div",{class:"seg"},["схвалення","авто"].map(m=>h("button",{class:/^авто/i.test(mode)===(m==="авто")?"on":"",onclick:async e=>{if(m==="авто"&&!await confirmBox("Увімкнути автоматичне надсилання?","Бот сам надсилатиме листи з вашої пошти за розкладом, без вашої перевірки.","Увімкнути"))return;if(await saveSettings({"РЕЖИМ":m})){toast("Режим: "+m);render();reloadSoon()}}},m==="схвалення"?"Схвалення":"Авто")));
@@ -1834,6 +2019,72 @@ function vStats(v,L){
   v.append(h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Листи за 14 днів"),h("p",null,"Скільки листів надіслано в кожен день."))),
     h("div",{class:"card-body"},days.map(d=>h("div",{class:"step"},h("div",null,fmtDay(d)),h("div",{class:"track"},h("div",{class:"fill",style:"width:"+Math.round(cnt(d)/mx*100)+"%"})),h("div",{class:"n"},cnt(d)))))));
 }
+/* ================= Месенджери (відкрити чат із готовим текстом) ================= */
+const MSG_DEFAULT="Добрий день! Це {МОЄ_ІМ'Я} з Warrio. Ми допомагаємо компаніям вести гарантії, склад і монтажі без паперів та Excel. Чи актуально для {Компанія}? Покажу демо за 2 хвилини: {Демо}";
+function firstPhone(t){const m=String(t||"").match(/\+?\d[\d\s()\-]{8,16}\d/);return m?m[0]:""}
+function phoneIntl(t){
+  const plus=String(t||"").trim().startsWith("+"),d=String(t||"").replace(/\D/g,"");
+  if(plus&&d.length>=11&&d.length<=15)return d;
+  if(d.startsWith("380")&&d.length===12)return d;
+  if(d.startsWith("80")&&d.length===11)return "3"+d;
+  if(d.startsWith("0")&&d.length===10)return "38"+d;
+  return "";
+}
+function messengerBox(o){
+  const box=h("div",{class:"box"},h("h4",null,"Месенджери"));
+  const num=phoneIntl(firstPhone(o["Телефон"]));
+  if(!num){box.append(h("div",{class:"hint"},"Додайте телефон у форматі +380… і тут з'являться кнопки Viber, Telegram і WhatsApp. Вони відкривають чат із готовим текстом, а надсилаєте ви самі."));return box}
+  const me=String(setting("МОЄ_ІМ'Я","")||"").trim().split(/\s+/)[0]||"Микола";
+  const ta=h("textarea",{style:"min-height:96px"});
+  ta.value=expandLead(String(setting("ШАБЛОН_МЕСЕНДЖЕР","")||MSG_DEFAULT).split("{МОЄ_ІМ'Я}").join(me),o);
+  const openChat=async(kind,url)=>{
+    let copied=false;try{await navigator.clipboard.writeText(ta.value);copied=true}catch(e){}
+    const a=h("a",{href:url,target:"_blank",rel:"noopener"});document.body.append(a);a.click();a.remove();
+    toast(kind==="WhatsApp"?"Відкриваю WhatsApp із текстом. Натисніть «Надіслати» самі":(copied?"Текст скопійовано: вставте його в чат (Ctrl+V) і надішліть":"Відкриваю "+kind+". Скопіюйте текст вручну"));
+    if(S.canWrite&&S.version>=4){const txt="Відкрито чат "+kind+": "+ta.value.slice(0,120);
+      api("addNote",{id:o.id,type:"Месенджер",text:txt},true).then(()=>{S.history.unshift({"Час":kyivToday()+" "+new Date().toLocaleTimeString("uk-UA",{hour12:false}),"id":String(o.id),"Тип":"Месенджер","Текст":txt})}).catch(()=>{})}
+  };
+  box.append(h("div",{class:"hint",style:"margin:0 0 8px"},"Номер: +"+num+". Кнопка відкриває чат у застосунку; панель сама нічого в месенджери не надсилає."),ta,
+    h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"},
+      btn("Viber","sm",()=>openChat("Viber","viber://chat?number=%2B"+num)),
+      btn("Telegram","sm",()=>openChat("Telegram","https://t.me/+"+num)),
+      btn("WhatsApp","sm",()=>openChat("WhatsApp","https://wa.me/"+num+"?text="+encodeURIComponent(ta.value))),
+      btn("Копіювати текст","sm",async()=>{try{await navigator.clipboard.writeText(ta.value);toast("Скопійовано")}catch(e){toast("Виділіть текст і скопіюйте вручну",true)}})),
+    h("div",{class:"hint",style:"margin-top:8px"},"Viber і Telegram не приймають готовий текст із посилання, тому він копіюється в буфер. Telegram відкриє чат, якщо номер зареєстрований у ньому й користувач дозволяє пошук за номером."));
+  return box;
+}
+/* ================= Telegram-сповіщення власнику (окремий бот) ================= */
+function tgCard(){
+  const box=h("div",{class:"card-body"});
+  const card=h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,"Сповіщення в Telegram"),h("p",null,"Окремий бот лише для вас. Він не пов'язаний із ботом n8n, нічого не приймає й пише тільки у ваш чат."))),box);
+  const line=(ok,t)=>h("div",{class:"switch-row"},h("div",null,h("b",null,t)),h("span",{class:"status "+(ok?"green":"amber")},ok?"так":"ні"));
+  const paint=j=>{
+    box.textContent="";
+    box.append(h("ol",{class:"steps"},
+      h("li",null,"У Telegram відкрийте ",h("b",null,"@BotFather"),", команда ",h("b",null,"/newbot"),", придумайте назву й скопіюйте токен."),
+      h("li",null,"У таблиці: ",h("b",null,"Розширення → Apps Script → ⚙ Налаштування проєкту → Властивості скрипта → Додати"),": назва ",h("b",null,"TG_TOKEN"),", значення ваш токен. Токен лежить лише там: не в панелі, не в таблиці й не в репозиторії."),
+      h("li",null,"Поверніться сюди, натисніть «Підключити мій чат» і в Telegram натисніть Start. Код одноразовий, тож стороння людина підключитись не зможе.")),
+      line(j.tokenOk,"Токен прийнято"+(j.bot?": @"+j.bot:"")),line(j.linked,"Чат підключено"),line(j.enabled,"Сповіщення увімкнено (перевірка таблиці кожні 5 хв)"));
+    const row=h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"});
+    if(!j.hasToken)row.append(h("div",{class:"hint"},"Спершу додайте TG_TOKEN, потім оновіть цю сторінку."));
+    else if(!j.linked)row.append(btn("Підключити мій чат","primary",async()=>{
+      try{const p=await api("tgPairStart",{});const link="https://t.me/"+p.bot+"?start="+p.code;
+        box.append(h("div",{class:"cwarn on",style:"margin-top:12px"},"1) Відкрийте посилання й натисніть Start у Telegram: ",h("a",{href:link,target:"_blank",rel:"noopener"},link)," 2) поверніться й натисніть «Я натиснув Start»."),
+          btn("Я натиснув Start","primary",async()=>{try{await api("tgPairCheck",{});toast("Чат підключено, у Telegram прийшло привітання");refresh()}catch(e){}}))}catch(e){}},"send"));
+    else{
+      row.append(btn("Надіслати тест","",async()=>{try{await api("tgTest",{});toast("Тест надіслано в Telegram")}catch(e){}},"send"),
+        j.enabled?btn("Вимкнути сповіщення","",async()=>{try{await api("tgEnable",{on:false});toast("Сповіщення вимкнено");refresh()}catch(e){}}):
+          btn("Увімкнути сповіщення","primary",async()=>{try{await api("tgEnable",{on:true});toast("Сповіщення увімкнено");refresh()}catch(e){}},"bell"));
+    }
+    box.append(row);
+  };
+  async function refresh(){
+    if(!S.canWrite||S.version<4){box.textContent="";box.append(h("div",{class:"hint"},"Потрібен підключений запис і скрипт v4 (блок «Підключення запису» вище)."));return}
+    box.textContent="";box.append(h("div",{class:"hint"},"Перевіряю…"));
+    try{paint(await api("tgStatus",{},true))}catch(e){box.textContent="";box.append(h("div",{class:"hint"},"Не вдалося запитати скрипт. Оновіть його до v4."))}
+  }
+  refresh();return card;
+}
 /* ================= Теги, історія, нагадування ================= */
 const tagsOf=o=>String(o["Теги"]||"").split(/[,;]/).map(x=>x.trim()).filter(Boolean);
 const allTags=()=>[...new Set(S.leads.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b,"uk"));
@@ -1969,6 +2220,8 @@ function vSettings(v){
   v.append(settingsCard("Розсилка","Як і скільки бот пише.",[["РЕЖИМ","Режим","seg",["схвалення","авто"]],["ЛІМІТ_НА_ДЕНЬ","Ліміт на день","number"],["НАГАДУВАННЯ_ЧЕРЕЗ_ДНІВ","Нагадування через, днів","number"],["АВТО_ДЛЯ_ЗНАЙДЕНИХ","Авто для знайдених пошуком","switch"],["ЛИСТ_HTML","Красиве HTML-оформлення першого листа","switch","так"],["ЛІМІТ_З_ПАНЕЛІ","Ліміт листів з панелі на добу","number"]]));
   v.append(settingsCard("Пошук компаній","Де бот сам шукає нових лідів.",[["ПОШУК_УВІМКНЕНО","Пошук увімкнено","switch"],["МІСТО","Місто","text"],["ЛІМІТ_ПОШУКУ","Ліміт пошуку за запуск","number"],["ПОШУКОВІ_ЗАПИТИ","Пошукові запити","area"]]));
   v.append(settingsCard("Сервіси й профіль","Модель, адреси та підписи.",[["МОДЕЛЬ","Модель Ollama","text"],["OLLAMA_URL","Адреса Ollama","text"],["SEARXNG_URL","Адреса SearXNG","text"],["TELEGRAM_CHAT_ID","Telegram chat id","text"],["МОЄ_ІМ'Я","Моє ім'я","text"]]));
+  v.append(tgCard());
+  v.append(settingsCard("Що надсилати в Telegram","Діє, коли підключено сповіщення вище.",[["TG_ВІДПОВІДІ","Відповіді лідів","switch","так"],["TG_ПОМИЛКИ","Помилки бота","switch","так"],["TG_НОВІ_ЛІДИ","Нові ліди","switch","так"],["TG_ЛИСТИ","Листи й чернетки бота","switch","так"]]));
 }
 
 /* ================= v3: нові можливості ================= */
@@ -2046,6 +2299,137 @@ function composeTemplates(o){
   opts.push({id:"def",label:"Базовий зразок",subject:DEFAULT_SUBJECT,text:DEFAULT_BODY});
   return opts;
 }
+// ---- HTML-лист Warrio ----
+const htmlEsc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function plainToHtml(text) {
+  return '<div style="font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#17142b;">' +
+    htmlEsc(text).replace(/\n/g, '<br>') + '</div>';
+}
+function buildLetterHtml(o) {
+  // o: { body, demo, firstName, seed }
+  const F = "font-family:'Inter','Segoe UI',Helvetica,Arial,sans-serif;";
+  const demo = htmlEsc(o.demo || 'https://warrio.pp.ua/app/#demo');
+  const seed = Math.abs(parseInt(o.seed, 10) || 0);
+  const V = [
+    { pre: 'Гарантії, облік і монтажі в одному місці: без паперів, Excel і дзвінків.',
+      label: 'Для тих, хто продає й монтує обладнання',
+      h1: 'Більше ніяких<br>загублених гарантій',
+      sub: 'Ви продаєте, а Warrio записує, нагадує й сам віддає покупцю сертифікат. Склад, продажі, гарантії та монтажі видно на одному екрані.',
+      cta: 'Подивитись демо без реєстрації' },
+    { pre: 'Серійний номер на складі, PDF з QR у покупця: усе без паперів.',
+      label: 'Облік гарантій без Excel і зошитів',
+      h1: 'Хто, коли й що купив:<br>завжди під рукою',
+      sub: 'Warrio бере облік гарантій на себе: серійні номери, продажі дилерів, монтажі й сервіс. Нічого не губиться між чатами та таблицями.',
+      cta: 'Відкрити демо за 2 хвилини' },
+    { pre: 'Автоматизуємо гарантії, облік і монтажі. Подивіться демо без реєстрації.',
+      label: 'Автоматизація для малого бізнесу',
+      h1: 'Гарантії, які<br>працюють самі',
+      sub: 'Від серійного номера на складі до PDF з QR у вашого покупця. Менше рутини, більше часу на продажі та клієнтів.',
+      cta: 'Спробувати демо без реєстрації' },
+  ][seed % 3];
+  const paras = String(o.body || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean)
+    .map(p => `<div style="${F}font-size:16px;line-height:1.65;color:#ecebf8;padding-bottom:12px;">${htmlEsc(p).replace(/\n/g, '<br>')}</div>`).join('');
+  const card = (num, title, text) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;"><tr>
+          <td style="background:#f4f3f9;border-radius:22px;padding:13px 18px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
+              <td width="36" valign="top"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" width="26" height="26" bgcolor="#ece8ff" style="background:#ece8ff;border-radius:999px;${F}font-size:13px;font-weight:700;color:#6a52f5;">${num}</td></tr></table></td>
+              <td valign="top" style="${F}">
+                <div style="font-size:15px;font-weight:600;color:#17142b;line-height:1.35;">${title}</div>
+                <div style="font-size:13px;line-height:1.5;color:#5f5c76;padding-top:2px;">${text}</div>
+              </td></tr></table>
+          </td></tr></table>`;
+  const tag = (label, title, text) => `
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;"><tr>
+          <td style="background:#f4f3f9;border-radius:22px;padding:13px 18px;${F}">
+            <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6a52f5;">${label}</div>
+            <div style="font-size:15px;font-weight:600;color:#17142b;line-height:1.35;padding-top:3px;">${title}</div>
+            <div style="font-size:13px;line-height:1.5;color:#5f5c76;padding-top:2px;">${text}</div>
+          </td></tr></table>`;
+  const h2 = t => `<div style="${F}font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-0.03em;color:#17142b;">${t}</div>`;
+  const btn = t => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#6a52f5" style="background:#6a52f5;border-radius:999px;"><a href="${demo}" target="_blank" style="display:inline-block;padding:15px 30px;${F}font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;">${t}</a></td></tr></table>`;
+  const name = htmlEsc(o.firstName || 'Микола');
+  return `<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<style>
+body{margin:0;padding:0;background:#f4f3f9;} table{border-collapse:collapse;} img{border:0;display:block;outline:none;text-decoration:none;} a{color:#6a52f5;}
+@media only screen and (max-width:620px){.wrap{width:100%!important}.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:32px!important;line-height:1.1!important}}
+</style></head>
+<body style="margin:0;padding:0;background:#f4f3f9;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f3f9;font-size:1px;line-height:1px;">${htmlEsc(V.pre)} &#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3f9;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;">
+  <tr><td class="px" style="background:#1d1736;border-radius:24px 24px 0 0;padding:14px 40px 0 40px;">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:middle;"><img src="https://warrio.pp.ua/assets/icon-512.png" width="36" height="36" alt="" style="width:36px;height:36px;border-radius:10px;"></td>
+      <td style="vertical-align:middle;padding-left:10px;${F}font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#ffffff;">Warrio</td>
+    </tr></table></td></tr>
+  <tr><td class="px" style="background:#1d1736;padding:22px 40px 8px 40px;">${paras}</td></tr>
+  <tr><td class="px" style="background:#1d1736;padding:10px 40px 22px 40px;">
+    <div style="${F}font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#b9adff;padding-bottom:8px;">${htmlEsc(V.label)}</div>
+    <div class="h1" style="${F}font-size:38px;line-height:1.05;font-weight:600;letter-spacing:-0.04em;color:#ffffff;">${V.h1}</div>
+    <div style="${F}font-size:17px;line-height:1.6;color:#d9d5f2;padding-top:18px;">${htmlEsc(V.sub)}</div>
+    <div style="padding-top:26px;">${btn(htmlEsc(V.cta))}</div>
+  </td></tr>
+  <tr><td class="px" style="background:#1d1736;padding:0 40px 22px 40px;">
+    <a href="${demo}" target="_blank" style="text-decoration:none;"><img src="https://warrio.pp.ua/welcome/shots/dashboard.webp" width="520" alt="Кабінет Warrio: склад, продажі та гарантії на одному екрані" style="width:100%;max-width:520px;height:auto;border-radius:18px;border:1px solid #3a3260;"></a>
+  </td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:40px 40px 6px 40px;">${h2('Що ви отримаєте')}</td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:16px 40px 8px 40px;">
+    ${card(1, 'Знаєте, кому і коли продали', 'Склад за серійними номерами, до 500 за раз, імпорт з Excel чи CSV. Один виріб не можна продати двічі.')}
+    ${card(2, 'Покупець сам отримує гарантію', 'Гарантійний сертифікат українською з QR-кодом приходить йому на пошту автоматично. Паперові талони більше не потрібні.')}
+    ${card(3, 'Монтажі під контролем', 'Призначили монтажника, бачите етап, він підтвердив — і гарантія стає повністю активною. Без дзвінків і переписок.')}
+  </td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:22px 40px 6px 40px;">${h2('Зручно там, де ви працюєте')}</td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:14px 40px 8px 40px;">
+    ${tag('Дашборд', 'Один екран замість купи таблиць', 'Склад, продажі, гарантії та монтажі в одному кабінеті. Є мобільна версія, світла й темна тема.')}
+    ${tag('Telegram', 'Зручний Telegram-бот', 'Працюйте з Warrio прямо з месенджера, не відкриваючи кабінет. Підходить дилерам і монтажникам, які весь день у дорозі.')}
+    ${tag('Сервіс і CRM', 'Звернення, клієнти й завдання', 'Миттєвий пошук за номером гарантії, телефоном чи іменем; сервісні звернення, завдання команди та звіти по продажах.')}
+  </td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:18px 40px 6px 40px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="background:#1d1736;border-radius:22px;padding:18px 22px;${F}">
+        <div style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#b9adff;">Допоможемо й з іншим</div>
+        <div style="font-size:15px;font-weight:600;color:#ffffff;line-height:1.35;padding-top:3px;">Автоматизація, сайти та розробка</div>
+        <div style="font-size:13px;line-height:1.55;color:#d9d5f2;padding-top:3px;">Warrio — не єдине, що ми робимо. Якщо у вас є рутина, яку хочеться віддати комп'ютеру (заявки, звіти, облік), потрібен сайт чи розробка під ваші задачі — просто напишіть у відповідь, і ми підкажемо, що можна зробити.</div>
+      </td></tr></table>
+  </td></tr>
+  <tr><td class="px" style="background:#ffffff;padding:26px 40px 40px 40px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="background:#ece8ff;border-radius:24px;padding:28px 26px;" align="center">
+        <div style="${F}font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-0.03em;color:#17142b;">Подивіться самі за дві хвилини</div>
+        <div style="${F}font-size:15px;line-height:1.6;color:#5f5c76;padding-top:8px;">Демо відкривається без реєстрації й без картки. Можна зареєструвати тестовий продаж і побачити, який сертифікат отримає покупець.</div>
+        <div style="padding-top:20px;" align="center">${btn('Відкрити демо')}</div>
+        <div style="${F}font-size:13px;line-height:1.5;color:#5f5c76;padding-top:16px;">Або просто дайте відповідь на цей лист: покажемо Warrio на ваших даних.</div>
+      </td></tr></table>
+    <div style="${F}font-size:16px;line-height:1.65;color:#17142b;padding-top:28px;">З повагою,<br><strong style="font-weight:600;">${name}</strong>, команда Warrio</div>
+  </td></tr>
+  <tr><td class="px" align="center" style="background:#0c0920;border-radius:0 0 24px 24px;padding:14px 40px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>
+      <td style="vertical-align:middle;"><img src="https://warrio.pp.ua/assets/icon-512.png" width="24" height="24" alt="" style="width:24px;height:24px;border-radius:7px;"></td>
+      <td style="vertical-align:middle;padding-left:8px;${F}font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#ffffff;">Warrio</td></tr></table>
+    <div style="${F}font-size:13px;line-height:1.6;color:#9a96b8;padding-top:4px;">Гарантії, які працюють самі</div>
+    <div style="${F}font-size:13px;line-height:1.6;color:#9a96b8;padding-top:6px;"><a href="https://warrio.pp.ua" target="_blank" style="color:#b9adff;text-decoration:none;">warrio.pp.ua</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://warrio.pp.ua/verify/" target="_blank" style="color:#b9adff;text-decoration:none;">Перевірити гарантію</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://warrio.pp.ua/privacy/" target="_blank" style="color:#b9adff;text-decoration:none;">Конфіденційність</a></div>
+    <div style="${F}font-size:12px;line-height:1.5;color:#9a96b8;padding-top:8px;">Ви отримали цей лист, бо ваша компанія продає обладнання з гарантією. Якщо це не цікаво, дайте відповідь «Ні», і ми більше не писатимемо.</div>
+  </td></tr>
+</table></td></tr></table></body></html>`;
+}
+// ---- кінець HTML-листа ----
+
+const htmlOn=()=>!/^(ні|no|false|0|off)/i.test(String(setting("ЛИСТ_HTML","так")).trim());
+function htmlFor(o,f){
+  /* текст ліста без підпису й футера: їх додає саме оформлення */
+  let b=f.body;const sig=setting("ПІДПИС","").trim(),foot=setting("ФУТЕР","").trim();
+  [foot,sig].forEach(x=>{if(x)b=b.split(x).join("")});
+  b=b.replace(/\n{3,}/g,"\n\n").trim();
+  const first=String(setting("МОЄ_ІМ'Я","")||"").trim().split(/\s+/)[0]||"Микола";
+  return buildLetterHtml({body:b,demo:setting("ДЕМО","").trim(),firstName:first,seed:o.id});
+}
+function htmlFrame(html,height){return h("iframe",{srcdoc:html,sandbox:"allow-same-origin",style:"width:100%;height:"+(height||520)+"px;border:1px solid var(--line);border-radius:16px;background:#f4f3f9"})}
+function fmtPicker(onchange){
+  const sel=h("select",null,h("option",{value:"html"},"HTML-оформлення Warrio (як у листів бота)"),h("option",{value:"text"},"Простий текст"));
+  sel.value=htmlOn()?"html":"text";sel.onchange=onchange;return sel;
+}
 function finalMail(o,subject,text,sigOn,footOn){
   let body=expandLead(text,o).trim();
   const sig=setting("ПІДПИС","").trim(),foot=setting("ФУТЕР","").trim();
@@ -2074,9 +2458,11 @@ function composeModal(ids,opts){
   const subj=h("input",{type:"text"}),text=h("textarea",{style:"min-height:230px"});
   const sig=h("input",{type:"checkbox"}),foot=h("input",{type:"checkbox"});
   const prev=h("div",{class:"cprev"}),cnt=h("span",{class:"hint"}),miss=h("div",{class:"cwarn on"});
+  const fmt=fmtPicker(()=>upd());const isHtml=()=>fmt.value==="html";
   const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.subject||DEFAULT_SUBJECT;text.value=t.text;sig.checked=!t.raw;foot.checked=!t.raw&&!!setting("ФУТЕР","").trim();upd()};
   const upd=()=>{const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
-    prev.textContent=(f.subject?"Тема: "+f.subject+"\n\n":"")+f.body;cnt.textContent=f.body.length+" символів";
+    prev.textContent="";if(isHtml()){prev.style.padding="0";prev.style.whiteSpace="normal";prev.append(h("div",{class:"hint",style:"padding:10px 14px 0"},"Тема: "+(f.subject||"…")),htmlFrame(htmlFor(o,f),560))}else{prev.style.padding="";prev.style.whiteSpace="";prev.textContent=(f.subject?"Тема: "+f.subject+"\n\n":"")+f.body}
+    cnt.textContent=f.body.length+" символів";
     miss.style.display=f.missing.length?"block":"none";miss.textContent="У тексті лишились підстановки, які не вдалося замінити: "+f.missing.join(", ")+". Заповніть дані ліда або приберіть їх з тексту."};
   [subj,text,sig,foot].forEach(e=>e.addEventListener("input",upd));tsel.onchange=applyTpl;
   const warns=[];
@@ -2094,7 +2480,7 @@ function composeModal(ids,opts){
   const curMail=()=>finalMail(o,subj.value,text.value,sig.checked,foot.checked);
   const tplName=()=>((tpls.find(x=>x.id===tsel.value)||{}).label||"").replace(/ \(шаблон\)$/,"");
   const copyBtn=h("button",{class:"btn",type:"button",onclick:async()=>{const f=curMail();try{await navigator.clipboard.writeText((f.subject?f.subject+"\n\n":"")+f.body);toast("Скопійовано")}catch(e){toast("Не вдалося скопіювати: виділіть текст вручну",true)}}},"Копіювати");
-  const webBtn=h("button",{class:"btn",type:"button",onclick:()=>{const f=curMail();window.open(gmailCompose(norm(emailIn.value),f.subject,f.body),"_blank","noopener")}},"Відкрити в Gmail ↗");
+  const webBtn=h("button",{class:"btn",type:"button",title:"У Gmail відкриється простий текст: HTML-оформлення працює лише при відправці з панелі",onclick:()=>{const f=curMail();window.open(gmailCompose(norm(emailIn.value),f.subject,f.body),"_blank","noopener")}},"Відкрити в Gmail ↗");
   const note=h("div",{class:"hint",style:"flex:1;min-width:160px"});
   async function run(send){
     const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
@@ -2105,7 +2491,7 @@ function composeModal(ids,opts){
     sendBtn.disabled=draftBtn.disabled=true;
     try{
       if(email!==norm(o["Email"])){await api("updateLeads",{ids:[o.id],fields:{"Email":email}});applyLocal([o.id],{"Email":email})}
-      const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:tplName()});
+      const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:tplName(),html:isHtml()?htmlFor(o,f):""});
       applyLocal([o.id],{"Статус":send?"Надіслано":"Чернетка","Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});
       toast(send?"Лист надіслано: "+o["Компанія"]:"Чернетку створено в Gmail: "+o["Компанія"]);
       closeAll();render();reloadSoon();if(opts.onDone)opts.onDone(o.id,send);
@@ -2123,6 +2509,7 @@ function composeModal(ids,opts){
     h("div",{class:"form-group"},h("label",null,"Кому"),h("div",{class:"compose-to"},emailIn,scanBtn)),
     h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),
     h("div",{class:"form-group"},h("label",null,"Тема"),subj),
+    h("div",{class:"form-group"},h("label",null,"Оформлення листа"),fmt,h("div",{class:"hint"},"Ви пишете лише текст. У HTML-режимі структуру, стиль, підпис і футер додає оформлення Warrio; в поштових клієнтах без HTML піде простий текст.")),
     h("div",{class:"form-group"},h("label",null,"Текст"),text,
       h("div",{style:"display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px"},
         h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"підпис"),
@@ -2153,11 +2540,12 @@ function bulkComposeModal(ids,opts){
   const sig=h("input",{type:"checkbox",checked:true}),foot=h("input",{type:"checkbox",checked:!!setting("ФУТЕР","").trim()});
   const who=h("select",null,ok.map(o=>h("option",{value:o.id},o["Компанія"])));
   const prev=h("div",{class:"cprev"}),miss=h("div",{class:"cwarn on bad"});
+  const fmt=fmtPicker(()=>upd());const isHtml=()=>fmt.value==="html";
   let mode="draft";
   const seg=h("div",{class:"seg"},[["draft","Чернетки в Gmail"],["send","Надіслати одразу"]].map(([k,t])=>h("button",{type:"button",class:k===mode?"on":"",onclick:e=>{mode=k;[...seg.children].forEach(c=>c.classList.toggle("on",c===e.currentTarget));arm(false)}},t)));
   const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.subject||DEFAULT_SUBJECT;text.value=t.text;upd()};
   const upd=()=>{const o=byId(who.value)||ok[0];const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
-    prev.textContent="Тема: "+f.subject+"\n\n"+f.body;
+    prev.textContent="";if(isHtml()){prev.style.padding="0";prev.style.whiteSpace="normal";prev.append(h("div",{class:"hint",style:"padding:10px 14px 0"},"Тема: "+(f.subject||"…")),htmlFrame(htmlFor(o,f),480))}else{prev.style.padding="";prev.style.whiteSpace="";prev.textContent="Тема: "+f.subject+"\n\n"+f.body}
     const bad=ok.filter(x=>finalMail(x,subj.value,text.value,sig.checked,foot.checked).missing.length);
     miss.style.display=bad.length?"block":"none";miss.textContent=bad.length?"У "+bad.length+" лідів лишаться незаповнені підстановки (наприклад, немає ніші чи сайту). Їм лист не піде, поки не заповнити дані або не прибрати підстановку.":""};
   [subj,text,sig,foot,who].forEach(e=>e.addEventListener("input",upd));tsel.onchange=applyTpl;
@@ -2171,7 +2559,7 @@ function bulkComposeModal(ids,opts){
       const o=ok[i],f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
       log.textContent=(send?"Надсилаю ":"Готую чернетку ")+(i+1)+" з "+ok.length+": "+o["Компанія"];
       if(f.missing.length||!f.subject||f.body.length<10){skipped++;continue}
-      try{const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:(tpls.find(x=>x.id===tsel.value)||{label:""}).label.replace(/ \(шаблон\)$/,"")},true);
+      try{const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:(tpls.find(x=>x.id===tsel.value)||{label:""}).label.replace(/ \(шаблон\)$/,""),html:isHtml()?htmlFor(o,f):""},true);
         applyLocal([o.id],{"Статус":send?"Надіслано":"Чернетка","Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});done++}
       catch(e){fail++;if(/ліміт|страхов/i.test(String(e.message))){log.textContent=String(e.message);break}}
       bar.firstChild.style.width=Math.round((i+1)/ok.length*100)+"%";
@@ -2188,6 +2576,7 @@ function bulkComposeModal(ids,opts){
     h("div",{class:"hint",style:"margin:0 0 12px"},"Усі отримають однаковий текст із підстановкою даних ліда. Персоналізовані листи пише бот: кнопка «Запустити розсилку»."),
     skip.length?h("details",{style:"margin-bottom:12px"},h("summary",{class:"hint",style:"cursor:pointer"},"Пропущено "+skip.length+": немає email, вже писали або позначені"),h("div",{class:"hint"},skip.map(([o,r])=>o["Компанія"]+" ("+r+")").join("; "))):"",
     h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),h("div",{class:"form-group"},h("label",null,"Тема"),subj),
+    h("div",{class:"form-group"},h("label",null,"Оформлення листа"),fmt),
     h("div",{class:"form-group"},h("label",null,"Текст"),text,h("div",{style:"display:flex;gap:14px;margin-top:6px;flex-wrap:wrap"},h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"підпис"),h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},foot,"футер"))),
     miss,h("div",{class:"form-group"},h("label",null,"Перегляд для"),who),prev,
     h("div",{class:"form-group",style:"margin-top:12px"},h("label",null,"Що зробити"),seg),bar,log),

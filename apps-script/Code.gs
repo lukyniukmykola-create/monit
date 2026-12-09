@@ -115,9 +115,14 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
-    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl, b.html));
     if (a === 'remindLead') return reply_(remindLead_(b.id, b.body, !!b.send, b.tpl));
     if (a === 'addNote') return reply_(addNote_(b.id, b.type, b.text));
+    if (a === 'tgStatus') return reply_(tgStatus_());
+    if (a === 'tgPairStart') return reply_(tgPairStart_());
+    if (a === 'tgPairCheck') return reply_(tgPairCheck_());
+    if (a === 'tgTest') return reply_(tgTest_());
+    if (a === 'tgEnable') return reply_(tgEnable_(!!b.on));
     if (a === 'tagLeads') return reply_(tagLeads_(b.ids || [], b.add || [], b.remove || []));
     return reply_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
@@ -324,6 +329,150 @@ function hist_(id, type, text) {
     rg.setValues([[now_(), String(id), type, String(text || '').slice(0, 1500)]]);
   } catch (e) {}
 }
+
+// ====== Telegram-сповіщення ТІЛЬКИ власнику (окремий бот, не пов'язаний з ботом n8n) ======
+// Токен бота зберігається лише у «Властивостях скрипта» (TG_TOKEN), у таблиці й панелі його немає.
+// Бот нічого не приймає й ні на що не реагує: лише надсилає вам повідомлення в один чат (TG_CHAT).
+const SHEET_SNAP = 'Службове';
+function tgConf_() {
+  const p = PropertiesService.getScriptProperties();
+  return { token: p.getProperty('TG_TOKEN') || '', chat: p.getProperty('TG_CHAT') || '' };
+}
+function tgCall_(method, payload) {
+  const c = tgConf_();
+  if (!c.token) return { ok: false, description: 'Не задано TG_TOKEN у властивостях скрипта' };
+  try {
+    const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + c.token + '/' + method, {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(payload || {}), muteHttpExceptions: true
+    });
+    return JSON.parse(r.getContentText());
+  } catch (e) {
+    return { ok: false, description: String(e).split(c.token).join('***').slice(0, 160) };
+  }
+}
+function tgSend_(text) {
+  const c = tgConf_();
+  if (!c.chat) return { ok: false, description: 'Чат ще не підключено' };
+  return tgCall_('sendMessage', { chat_id: c.chat, text: String(text).slice(0, 3800), disable_web_page_preview: true });
+}
+function tgHasTrigger_() {
+  return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'notifyTick'; });
+}
+function tgStatus_() {
+  const c = tgConf_();
+  let bot = '';
+  if (c.token) { const me = tgCall_('getMe', {}); bot = me.ok ? me.result.username : ''; }
+  let trig = false;
+  try { trig = tgHasTrigger_(); } catch (e) {}
+  return { ok: true, hasToken: !!c.token, tokenOk: !!bot, bot: bot, linked: !!c.chat, enabled: trig };
+}
+function tgPairStart_() {
+  const c = tgConf_();
+  if (!c.token) return { ok: false, error: 'Спершу додайте TG_TOKEN у властивості скрипта (Налаштування проєкту → Властивості скрипта)' };
+  const me = tgCall_('getMe', {});
+  if (!me.ok) return { ok: false, error: 'Telegram не прийняв токен: ' + (me.description || '') };
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  PropertiesService.getScriptProperties().setProperty('TG_PAIR', code + '|' + (new Date().getTime() + 10 * 60 * 1000));
+  return { ok: true, code: code, bot: me.result.username };
+}
+function tgPairCheck_() {
+  const p = PropertiesService.getScriptProperties();
+  const pair = String(p.getProperty('TG_PAIR') || '').split('|');
+  if (pair.length < 2 || new Date().getTime() > Number(pair[1])) return { ok: false, error: 'Код підключення застарів. Натисніть «Підключити чат» ще раз' };
+  const up = tgCall_('getUpdates', { limit: 50, timeout: 0 });
+  if (!up.ok) return { ok: false, error: 'Telegram: ' + (up.description || 'помилка getUpdates') };
+  const hit = (up.result || []).filter(function (u) {
+    return u.message && u.message.chat && u.message.chat.type === 'private' && String(u.message.text || '').trim() === '/start ' + pair[0];
+  }).pop();
+  if (!hit) return { ok: false, error: 'Ще не бачу вашого натискання Start. Відкрийте посилання, натисніть Start у Telegram і повторіть' };
+  p.setProperty('TG_CHAT', String(hit.message.chat.id));
+  p.deleteProperty('TG_PAIR');
+  tgSend_('✅ Warrio: сповіщення підключено. Тут будуть відповіді лідів, помилки та підсумки. Цей бот лише повідомляє вас і команд не приймає.');
+  journal_('Telegram підключено', 'чат власника');
+  return { ok: true };
+}
+function tgTest_() {
+  const r = tgSend_('🔔 Тест: сповіщення Warrio працюють. ' + now_());
+  return r.ok ? { ok: true } : { ok: false, error: r.description || 'Не вдалося надіслати' };
+}
+function tgEnable_(on) {
+  try {
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'notifyTick') ScriptApp.deleteTrigger(t); });
+    if (on) {
+      if (!tgConf_().chat) return { ok: false, error: 'Спершу підключіть чат' };
+      notifyTick(true, true); // перший знімок без сповіщень (замок уже тримає doPost)
+      ScriptApp.newTrigger('notifyTick').timeBased().everyMinutes(5).create();
+    }
+    journal_(on ? 'Сповіщення Telegram увімкнено' : 'Сповіщення Telegram вимкнено', '');
+    return { ok: true, enabled: !!on };
+  } catch (e) {
+    return { ok: false, error: 'Скрипту потрібен дозвіл керувати тригерами. Відкрийте Apps Script, виберіть функцію setupTelegramTrigger, натисніть «Виконати» й погодьтесь на доступ. Деталі: ' + String(e).slice(0, 100) };
+  }
+}
+// Запускається з редактора Apps Script вручну, якщо панель не змогла створити тригер.
+function setupTelegramTrigger() { Logger.log(JSON.stringify(tgEnable_(true))); }
+function setting_(name, def) {
+  try {
+    const T = table_(SHEET_SETTINGS);
+    const iK = T.head.indexOf('Ключ'), iV = T.head.indexOf('Значення');
+    const r = T.rows.filter(function (x) { return String(x[iK]) === name; })[0];
+    if (r && String(r[iV]).trim() !== '') return String(r[iV]).trim();
+  } catch (e) {}
+  return def;
+}
+const tgOn_ = function (name) { return !/^(ні|no|false|0|off)/i.test(setting_(name, 'так')); };
+// Раз на 5 хвилин порівнює таблицю зі знімком і шле один підсумок власнику.
+function notifyTick(silent, holdsLock) {
+  const own = holdsLock !== true;
+  const lock = LockService.getScriptLock();
+  if (own && !lock.tryLock(5000)) return;
+  try {
+    const T = table_(SHEET_LEADS);
+    const H = T.head, iId = H.indexOf('id');
+    if (iId < 0) return;
+    const col = function (n) { return H.indexOf(n); };
+    const snapSh = sheet_(SHEET_SNAP, ['id', 'Статус', 'Відповідь', 'Лог']);
+    const old = {};
+    const hadSnap = snapSh.getLastRow() > 1;
+    if (hadSnap) snapSh.getRange(2, 1, snapSh.getLastRow() - 1, 4).getDisplayValues().forEach(function (r) { old[r[0]] = r; });
+    const fresh = [], replies = [], errors = [];
+    let sent = 0, drafts = 0;
+    const out = [];
+    T.rows.forEach(function (r) {
+      const id = String(r[iId]);
+      if (!id || id === '999') return;
+      const name = r[col('Компанія')] || id;
+      const st = String(r[col('Статус')] || ''), rep = String(r[col('Підсумок відповіді')] || ''), log = String(r[col('Лог бота')] || '');
+      out.push([id, st, rep.slice(0, 200), log.slice(0, 200)]);
+      const p = old[id];
+      if (!p) { fresh.push(name + (r[col('Ніша')] ? ' · ' + r[col('Ніша')] : '')); return; }
+      if (rep && rep.slice(0, 200) !== p[2]) replies.push('💬 ' + name + ': ' + rep.replace(/\s+/g, ' ').slice(0, 220));
+      if (st !== p[1]) {
+        if (st === 'Помилка') errors.push('⚠️ ' + name + (log ? ': ' + log.replace(/\s+/g, ' ').slice(0, 140) : ''));
+        else if (st === 'Надіслано' && log.indexOf('з панелі') < 0) sent++;
+        else if (/^чернет/i.test(st) && log.indexOf('з панелі') < 0) drafts++;
+      }
+    });
+    if (out.length) {
+      snapSh.getRange(2, 1, Math.max(snapSh.getLastRow(), 2), 4).clearContent();
+      const rg = snapSh.getRange(2, 1, out.length, 4);
+      rg.setNumberFormat('@');
+      rg.setValues(out);
+    }
+    if (silent === true || !hadSnap || !tgConf_().chat) return;
+    const parts = [];
+    if (tgOn_('TG_ВІДПОВІДІ') && replies.length) parts.push(replies.slice(0, 6).join('\n') + (replies.length > 6 ? '\n…і ще відповідей: ' + (replies.length - 6) : ''));
+    if (tgOn_('TG_ПОМИЛКИ') && errors.length) parts.push(errors.slice(0, 5).join('\n') + (errors.length > 5 ? '\n…і ще помилок: ' + (errors.length - 5) : ''));
+    if (tgOn_('TG_НОВІ_ЛІДИ') && fresh.length) parts.push('➕ Нових лідів: ' + fresh.length + '\n' + fresh.slice(0, 5).join('\n') + (fresh.length > 5 ? '\n…' : ''));
+    if (tgOn_('TG_ЛИСТИ') && (sent || drafts)) parts.push('✉️ Бот: надіслано листів ' + sent + ', чернеток ' + drafts);
+    if (parts.length) tgSend_('Warrio\n\n' + parts.join('\n\n'));
+  } catch (e) {
+    journal_('Помилка сповіщень', String(e).slice(0, 150));
+  } finally {
+    if (own) lock.releaseLock();
+  }
+}
+
 // Теги (списки лідів): додає й прибирає мітки одразу для багатьох лідів.
 function tagLeads_(ids, add, remove) {
   const T = ensureLeads_();
@@ -374,7 +523,7 @@ function manualSentToday_() {
 }
 
 // Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
-function sendLead_(id, subject, body, send, tpl) {
+function sendLead_(id, subject, body, send, tpl, html) {
   subject = String(subject || '').trim();
   body = String(body || '').trim();
   if (!subject) return { ok: false, error: 'Порожня тема листа' };
@@ -403,7 +552,11 @@ function sendLead_(id, subject, body, send, tpl) {
       });
     } catch (e) {}
   }
-  const draft = GmailApp.createDraft(to, subject, body);
+  // HTML-оформлення (необов'язково): текст лишається запасним варіантом для клієнтів без HTML
+  html = String(html || '');
+  if (html.length > 150000) return { ok: false, error: 'HTML-лист завеликий' };
+  html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  const draft = html ? GmailApp.createDraft(to, subject, body, { htmlBody: html }) : GmailApp.createDraft(to, subject, body);
   const msg = send ? draft.send() : draft.getMessage();
   const th = msg.getThread();
   const set = {
@@ -421,7 +574,7 @@ function sendLead_(id, subject, body, send, tpl) {
     if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
   });
   journal_(send ? 'Лист надіслано' : 'Чернетку створено', (o['Компанія'] || '') + ' · ' + to + ' · ' + subject);
-  hist_(id, send ? 'Лист' : 'Чернетка', subject + '\n\n' + body.slice(0, 600));
+  hist_(id, send ? 'Лист' : 'Чернетка', (html ? '[HTML] ' : '') + subject + '\n\n' + body.slice(0, 600));
   return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId(), sentToday: manualSentToday_(), sendMax: sendMax_() };
 }
 
