@@ -1,5 +1,5 @@
 /**
- * Warrio бот-панель, версія 3: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
+ * Warrio бот-панель, версія 4: міст між панеллю та цією Google-таблицею (і вашою поштою Gmail).
  *
  * Як підключити:
  *  1. Розширення -> Apps Script, видаліть увесь код і вставте цей.
@@ -9,14 +9,16 @@
  * Якщо змінюєте код пізніше: Розгорнути -> Керувати розгортаннями -> Редагувати -> Нова версія.
  */
 const KEY = 'ЗАМІНІТЬ-НА-ВАШ-ДОВГИЙ-КЛЮЧ';
-const VERSION = 3;
+const VERSION = 4;
 const SHEET_LEADS = 'Ліди';
 const SHEET_SETTINGS = 'Налаштування';
 const SHEET_TEMPLATES = 'Шаблони';
 const SHEET_JOURNAL = 'Журнал панелі';
+const SHEET_HISTORY = 'Історія контактів';
+const HIST_HEAD = ['Час', 'id', 'Тип', 'Текст'];
 const TZ = 'Europe/Kyiv';
-const EXTRA_LEAD_COLS = ['Запланувати на', 'Інструкція'];
-const EDITABLE = ['Компанія', 'Ніша', 'Пріоритет', 'Email', 'Сайт', 'Телефон', 'Адреса', 'Нотатки', 'Статус', 'Тема', 'Текст', 'Запланувати на', 'Інструкція'];
+const EXTRA_LEAD_COLS = ['Запланувати на', 'Інструкція', 'Теги', 'Шаблон'];
+const EDITABLE = ['Компанія', 'Ніша', 'Пріоритет', 'Email', 'Сайт', 'Телефон', 'Адреса', 'Нотатки', 'Статус', 'Тема', 'Текст', 'Запланувати на', 'Інструкція', 'Теги'];
 const TPL_HEAD = ['id', 'Назва', 'Тип', 'Тема', 'Текст', 'Оновлено'];
 
 function reply_(o) {
@@ -78,6 +80,7 @@ function doGet(e) {
     const S = table_(SHEET_SETTINGS);
     const T = table_(SHEET_TEMPLATES, TPL_HEAD);
     const J = table_(SHEET_JOURNAL, ['Час', 'Дія', 'Деталі']);
+    const H = table_(SHEET_HISTORY, HIST_HEAD);
     let me = '';
     try { me = Session.getEffectiveUser().getEmail(); } catch (x) {}
     return reply_({
@@ -85,7 +88,9 @@ function doGet(e) {
       leads: L.rows.map(function (r) { return toObj_(L.head, r); }).filter(function (o) { return o['id'] || o['Компанія']; }),
       settings: S.rows.map(function (r) { return toObj_(S.head, r); }).filter(function (o) { return o['Ключ']; }),
       templates: T.rows.map(function (r) { return toObj_(T.head, r); }).filter(function (o) { return o['id']; }),
-      journal: J.rows.slice(-80).reverse().map(function (r) { return toObj_(J.head, r); })
+      journal: J.rows.slice(-80).reverse().map(function (r) { return toObj_(J.head, r); }),
+      history: H.rows.slice(-600).reverse().map(function (r) { return toObj_(H.head, r); }),
+      sentToday: manualSentToday_(), sendMax: sendMax_()
     });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
@@ -110,7 +115,10 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
-    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl));
+    if (a === 'remindLead') return reply_(remindLead_(b.id, b.body, !!b.send, b.tpl));
+    if (a === 'addNote') return reply_(addNote_(b.id, b.type, b.text));
+    if (a === 'tagLeads') return reply_(tagLeads_(b.ids || [], b.add || [], b.remove || []));
     return reply_({ ok: false, error: 'Невідома дія' });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
@@ -163,6 +171,7 @@ function updateLeads_(ids, fields) {
   });
   if (!n) return { ok: false, error: 'Ліда не знайдено' };
   journal_('Змінено лідів: ' + n, 'id ' + ids.join(',') + ': ' + Object.keys(fields).join(', '));
+  if (fields['Статус'] !== undefined) ids.forEach(function (i) { hist_(i, 'Статус', 'Статус змінено на «' + fields['Статус'] + '»'); });
   return { ok: true, count: n };
 }
 
@@ -295,6 +304,59 @@ function sendOrDraft_(threadId, body, send) {
 /* ---------- v3: лист з картки ліда і пошук контактів на сайті ---------- */
 // Страховка: скільки листів максимум можна надіслати з панелі за добу (на випадок витоку ключа).
 const MANUAL_SEND_MAX = 40;
+// Ліміт можна змінити в панелі: Налаштування → «Ліміт листів з панелі на добу» (ключ ЛІМІТ_З_ПАНЕЛІ).
+function sendMax_() {
+  try {
+    const T = table_(SHEET_SETTINGS);
+    const iK = T.head.indexOf('Ключ'), iV = T.head.indexOf('Значення');
+    const r = T.rows.filter(function (x) { return String(x[iK]) === 'ЛІМІТ_З_ПАНЕЛІ'; })[0];
+    const n = r ? parseInt(String(r[iV]), 10) : NaN;
+    if (n > 0 && n <= 500) return n;
+  } catch (e) {}
+  return MANUAL_SEND_MAX;
+}
+// Історія контактів по ліду: окремий аркуш, щоб не чіпати колонки основної таблиці.
+function hist_(id, type, text) {
+  try {
+    const sh = sheet_(SHEET_HISTORY, HIST_HEAD);
+    const rg = sh.getRange(sh.getLastRow() + 1, 1, 1, 4);
+    rg.setNumberFormat('@');
+    rg.setValues([[now_(), String(id), type, String(text || '').slice(0, 1500)]]);
+  } catch (e) {}
+}
+// Теги (списки лідів): додає й прибирає мітки одразу для багатьох лідів.
+function tagLeads_(ids, add, remove) {
+  const T = ensureLeads_();
+  const iId = T.head.indexOf('id'), iT = T.head.indexOf('Теги');
+  if (iT < 0) return { ok: false, error: 'Немає колонки «Теги»' };
+  const want = {};
+  ids.forEach(function (i) { want[String(i)] = true; });
+  const clean = function (arr) { return (arr || []).map(function (x) { return String(x).trim().replace(/[,;]/g, ' ').slice(0, 30); }).filter(Boolean); };
+  const A = clean(add), R = clean(remove).map(function (x) { return x.toLowerCase(); });
+  let n = 0;
+  T.rows.forEach(function (r, idx) {
+    if (!want[String(r[iId])]) return;
+    let cur = String(r[iT] || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    cur = cur.filter(function (t) { return R.indexOf(t.toLowerCase()) < 0; });
+    A.forEach(function (x) { if (!cur.some(function (t) { return t.toLowerCase() === x.toLowerCase(); })) cur.push(x); });
+    setText_(T.sh.getRange(idx + 2, iT + 1), cur.join(', '));
+    n++;
+  });
+  if (!n) return { ok: false, error: 'Ліда не знайдено' };
+  journal_('Теги: ' + n + ' лід(ів)', (A.length ? '+' + A.join(', ') : '') + (R.length ? ' −' + R.join(', ') : ''));
+  return { ok: true, count: n };
+}
+function addNote_(id, type, text) {
+  text = String(text || '').trim();
+  if (!text) return { ok: false, error: 'Порожня нотатка' };
+  const T = ensureLeads_();
+  const idx = T.rows.findIndex(function (r) { return String(r[T.head.indexOf('id')]) === String(id); });
+  if (idx < 0) return { ok: false, error: 'Ліда не знайдено' };
+  const allowed = ['Нотатка', 'Дзвінок', 'Зустріч', 'Лист вручну', 'Месенджер'];
+  hist_(id, allowed.indexOf(type) >= 0 ? type : 'Нотатка', text);
+  journal_('Нотатка в історії', T.rows[idx][T.head.indexOf('Компанія')] + ': ' + text.slice(0, 80));
+  return { ok: true };
+}
 
 function validEmail_(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim()); }
 
@@ -312,7 +374,7 @@ function manualSentToday_() {
 }
 
 // Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
-function sendLead_(id, subject, body, send) {
+function sendLead_(id, subject, body, send, tpl) {
   subject = String(subject || '').trim();
   body = String(body || '').trim();
   if (!subject) return { ok: false, error: 'Порожня тема листа' };
@@ -327,8 +389,8 @@ function sendLead_(id, subject, body, send) {
   const st = String(o['Статус'] || '').trim();
   if (st === 'Не писати') return { ok: false, error: 'Лід позначений «Не писати»' };
   if (st === 'Відповів') return { ok: false, error: 'Лід уже відповів: пишіть у розділі «Відповіді»' };
-  if (send && manualSentToday_() >= MANUAL_SEND_MAX) {
-    return { ok: false, error: 'Досягнуто страховий ліміт ' + MANUAL_SEND_MAX + ' листів на добу з панелі' };
+  if (send && manualSentToday_() >= sendMax_()) {
+    return { ok: false, error: 'Досягнуто ліміт ' + sendMax_() + ' листів на добу з панелі (змінити: Налаштування → ліміт з панелі)' };
   }
   // стара чернетка бота для цього ліда більше не потрібна
   if (/^чернет/i.test(st) && o['Тема']) {
@@ -351,14 +413,47 @@ function sendLead_(id, subject, body, send) {
     'Дата листа': today_(),
     'Message ID': msg.getId(),
     'Thread ID': th.getId(),
-    'Лог бота': today_() + (send ? ': надіслано з панелі' : ': чернетку створено з панелі')
+    'Лог бота': today_() + (send ? ': надіслано з панелі' : ': чернетку створено з панелі'),
+    'Шаблон': String(tpl || '').slice(0, 80)
   };
   Object.keys(set).forEach(function (k) {
     const c = T.head.indexOf(k);
     if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
   });
   journal_(send ? 'Лист надіслано' : 'Чернетку створено', (o['Компанія'] || '') + ' · ' + to + ' · ' + subject);
-  return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId() };
+  hist_(id, send ? 'Лист' : 'Чернетка', subject + '\n\n' + body.slice(0, 600));
+  return { ok: true, status: set['Статус'], threadId: th.getId(), messageId: msg.getId(), sentToday: manualSentToday_(), sendMax: sendMax_() };
+}
+
+// Нагадування: окремий лист «Re: тема» тому самому одержувачу (Gmail зазвичай складає його в ту саму розмову).
+function remindLead_(id, body, send, tpl) {
+  body = String(body || '').trim();
+  if (body.length < 10) return { ok: false, error: 'Занадто короткий текст нагадування' };
+  const T = ensureLeads_();
+  const iId = T.head.indexOf('id');
+  const idx = T.rows.findIndex(function (r) { return String(r[iId]) === String(id); });
+  if (idx < 0) return { ok: false, error: 'Ліда не знайдено' };
+  const o = toObj_(T.head, T.rows[idx]);
+  const to = String(o['Email'] || '').trim();
+  if (!validEmail_(to)) return { ok: false, error: 'У ліда немає коректного email' };
+  const st = String(o['Статус'] || '').trim();
+  if (st === 'Не писати' || st === 'Відповів') return { ok: false, error: 'Цьому ліду нагадувати не можна: статус «' + st + '»' };
+  if (!o['Тема']) return { ok: false, error: 'У ліда немає початкового листа' };
+  if (send && manualSentToday_() >= sendMax_()) return { ok: false, error: 'Досягнуто ліміт ' + sendMax_() + ' листів на добу з панелі' };
+  const subject = /^re:/i.test(o['Тема']) ? o['Тема'] : 'Re: ' + o['Тема'];
+  if (send) GmailApp.sendEmail(to, subject, body); else GmailApp.createDraft(to, subject, body);
+  const set = {
+    'Статус': send ? 'Нагадування надіслано' : st,
+    'Нагадування': today_() + (send ? ': надіслано з панелі' : ': чернетку створено з панелі'),
+    'Лог бота': today_() + (send ? ': нагадування з панелі' : ': чернетку нагадування з панелі')
+  };
+  Object.keys(set).forEach(function (k) {
+    const c = T.head.indexOf(k);
+    if (c >= 0) setText_(T.sh.getRange(idx + 2, c + 1), set[k]);
+  });
+  journal_(send ? 'Лист надіслано (нагадування)' : 'Чернетку створено (нагадування)', (o['Компанія'] || '') + ' · ' + to);
+  hist_(id, send ? 'Нагадування' : 'Чернетка нагадування', body.slice(0, 600));
+  return { ok: true, status: set['Статус'], sentToday: manualSentToday_(), sendMax: sendMax_() };
 }
 
 function normUrl_(u) {
@@ -402,12 +497,22 @@ function scanSite_(url) {
     return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (compatible; WarrioBot/1.0)' } };
   });
   let res = [];
-  try { res = UrlFetchApp.fetchAll(reqs); } catch (e) { return { ok: false, error: 'Сайт не відповідає: ' + String(e).slice(0, 120) }; }
+  const t0 = new Date().getTime();
+  try { res = UrlFetchApp.fetchAll(reqs); } catch (e) {
+    // fetchAll падає цілком, якщо хоч одна адреса не резолвиться: пробуємо хоча б головну сторінку окремо
+    try {
+      res = [UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: reqs[0].headers })];
+      list.length = 1;
+    } catch (e2) { return { ok: false, error: 'Сайт не відповідає: ' + String(e2).slice(0, 120) }; }
+  }
   const emails = {}, phones = {};
   let title = '', pages = 0;
-  res.forEach(function (r) {
+  const trace = [];
+  res.forEach(function (r, ri) {
     let code = 0, html = '';
-    try { code = r.getResponseCode(); html = r.getContentText() || ''; } catch (e) { return; }
+    const path = list[ri].replace(base, '') || '/';
+    try { code = r.getResponseCode(); html = r.getContentText() || ''; } catch (e) { trace.push({ u: path, code: 0 }); return; }
+    trace.push({ u: path, code: code });
     if (code !== 200 || !html) return;
     pages++;
     html = html.slice(0, 400000);
@@ -445,6 +550,7 @@ function scanSite_(url) {
   };
   const em = Object.keys(emails).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 6);
   const ph = Object.keys(phones).slice(0, 4);
-  if (!pages) return { ok: false, error: 'Сайт недоступний або не відкрився' };
-  return { ok: true, url: url, host: root, title: title, emails: em, phones: ph, pages: pages };
+  const ms = new Date().getTime() - t0;
+  if (!pages) return { ok: false, error: 'Сайт недоступний або не відкрився (' + trace.map(function (x) { return x.u + ' ' + x.code; }).join(', ') + ')' };
+  return { ok: true, url: url, host: root, title: title, emails: em, phones: ph, pages: pages, trace: trace, ms: ms };
 }
