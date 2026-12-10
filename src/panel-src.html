@@ -457,7 +457,7 @@ const BOTS={mail:{path:"warrio-run-1-4d979f7e65163513",name:"Розсилка л
 const N8N_DEFAULT="http://localhost:5678";
 /* ================= утиліти ================= */
 const $=id=>document.getElementById(id);
-const S={leads:[],settings:[],templates:[],journal:[],tab:"overview",api:"",key:"",ok:false,canWrite:false,version:0,me:"",today:"",loading:false,
+const S={draft:{},leads:[],settings:[],templates:[],journal:[],tab:"overview",api:"",key:"",ok:false,canWrite:false,version:0,me:"",today:"",loading:false,
   f:{q:"",st:"",pr:"",niche:"",noEmail:false},sort:{k:"id",dir:1},sel:new Set(),view:"table",limit:PAGE_SIZE,
   conv:null,threads:{},horizon:10,dirty:{}};
 try{S.api=localStorage.getItem("warrio_api")||"";S.key=localStorage.getItem("warrio_key")||"";S.n8n=localStorage.getItem("warrio_n8n")||N8N_DEFAULT}catch(e){S.n8n=N8N_DEFAULT}
@@ -1467,21 +1467,32 @@ function vLog(v,L){
 /* ================= Налаштування ================= */
 function settingsCard(title,sub,fields){
   const F={};
+  const defOf=f=>(f[2]==="switch"&&f[3])?f[3]:"";
+  const mark=()=>{const d=dirty();badge.style.display=d?"inline-flex":"none";save.classList.toggle("primary",true)};
+  const draft=(k,v)=>{if(v===setting(k,defOf(fields.find(f=>f[0]===k))))delete S.draft[k];else S.draft[k]=v;mark()};
   const rows=fields.map(([k,lab,type,opts])=>{
-    const cur=setting(k,type==="switch"&&opts?opts:"");let el;
-    if(type==="switch"){el=h("button",{class:"sw"+(yes(cur)?" on":""),type:"button",disabled:!S.canWrite,onclick:e=>{const on=!e.currentTarget.classList.contains("on");e.currentTarget.classList.toggle("on",on);F[k].val=on?"так":"ні"}});F[k]={el,get value(){return this.val!==undefined?this.val:(yes(cur)?"так":"ні")},val:undefined}}
-    else if(type==="seg"){const wrap=h("div",{class:"seg"});F[k]={el:wrap,val:undefined,get value(){return this.val!==undefined?this.val:cur}};opts.forEach(o=>wrap.append(h("button",{type:"button",class:(F[k].value===o||(o==="авто"&&/^авто/i.test(cur)))?"on":"",onclick:e=>{F[k].val=o;[...wrap.children].forEach(c=>c.classList.toggle("on",c===e.currentTarget))}},o)));el=wrap}
-    else if(type==="area"){el=h("textarea",{style:"min-height:90px;width:100%"});el.value=cur;F[k]=el}
-    else{el=h("input",{type:type==="number"?"number":"text",min:type==="number"?"0":null});el.value=cur;F[k]=el}
+    const cur=Object.prototype.hasOwnProperty.call(S.draft,k)?S.draft[k]:setting(k,type==="switch"&&opts?opts:"");let el;
+    if(type==="switch"){el=h("button",{class:"sw"+(yes(cur)?" on":""),type:"button",disabled:!S.canWrite,onclick:e=>{const on=!e.currentTarget.classList.contains("on");e.currentTarget.classList.toggle("on",on);F[k].val=on?"так":"ні";draft(k,F[k].val)}});F[k]={el,get value(){return this.val!==undefined?this.val:(yes(cur)?"так":"ні")},val:undefined}}
+    else if(type==="seg"){const wrap=h("div",{class:"seg"});F[k]={el:wrap,val:undefined,get value(){return this.val!==undefined?this.val:cur}};opts.forEach(o=>wrap.append(h("button",{type:"button",class:(F[k].value===o||(o==="авто"&&/^авто/i.test(cur)))?"on":"",onclick:e=>{F[k].val=o;[...wrap.children].forEach(c=>c.classList.toggle("on",c===e.currentTarget));draft(k,o)}},o)));el=wrap}
+    else if(type==="area"){el=h("textarea",{style:"min-height:90px;width:100%"});el.value=cur;el.addEventListener("input",()=>draft(k,el.value));F[k]=el}
+    else{el=h("input",{type:type==="number"?"number":"text",min:type==="number"?"0":null});el.value=cur;el.addEventListener("input",()=>draft(k,el.value));F[k]=el}
     if(el.disabled!==undefined&&type!=="switch")el.disabled=!S.canWrite;
     const col=type==="area";
     return h("div",{class:"switch-row"+(col?" col":"")},h("div",null,h("b",null,lab),h("span",{class:"hint"},SETTING_HELP[k]||"")),h("div",{class:"ctl"},el))});
-  const exists=fields.filter(f=>S.settings.some(s=>s["Ключ"]===f[0]));
+  const changes=()=>{const map={};fields.forEach(f=>{const k=f[0];const v=F[k].value;if(v!==setting(k,defOf(f)))map[k]=v});return map};
+  const dirty=()=>Object.keys(changes()).length>0;
+  const saveNow=async()=>{
+    const map=changes();
+    if(!Object.keys(map).length)return true;
+    if(await saveSettings(map)){Object.keys(map).forEach(k=>delete S.draft[k]);toast("Збережено");mark();reloadSoon();return true}
+    return false};
+  const badge=h("span",{class:"status amber",style:"display:none;margin-right:auto"},"Не збережено");
   const save=h("button",{class:"btn primary",disabled:!S.canWrite,onclick:async ev=>{
-    const map={};fields.forEach(([k])=>{const v=F[k].value;const fd=fields.find(f=>f[0]===k);const dv=(fd[2]==="switch"&&fd[3])?fd[3]:"";if(v!==setting(k,dv))map[k]=v});
-    if(!Object.keys(map).length){toast("Змін немає");return}
-    ev.target.disabled=true;if(await saveSettings(map)){toast("Збережено");reloadSoon()}ev.target.disabled=false}},"Зберегти");
-  return h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,title),h("p",null,sub))),h("div",{class:"card-body"},rows),h("div",{class:"savebar"},S.canWrite?"":h("span",{class:"hint"},"Редагування доступне після підключення запису"),save));
+    if(!dirty()){toast("Змін немає");return}
+    ev.target.disabled=true;await saveNow();ev.target.disabled=!S.canWrite}},"Зберегти");
+  const card=h("div",{class:"card"},h("div",{class:"card-head"},h("div",null,h("h2",null,title),h("p",null,sub))),h("div",{class:"card-body"},rows),h("div",{class:"savebar"},badge,S.canWrite?"":h("span",{class:"hint"},"Редагування доступне після підключення запису"),save));
+  card._dirty=dirty;card._save=saveNow;mark();
+  return card;
 }
 function vSettings(v){
   v.append(pageHead("Налаштування","Підключення до таблиці й параметри бота."));
@@ -1891,7 +1902,7 @@ function vFind(v,L){
   const qa=cardB.querySelector("textarea");
   const ideas=h("div",{class:"card-body",style:"padding-top:0"},h("div",{class:"hint",style:"margin-bottom:6px"},"Підказки для запитів (клік додає в поле, потім збережіть):"),
     h("div",{class:"chips"},NICHE_IDEAS.map(n=>h("button",{class:"chip btn",type:"button",onclick:()=>{if(!qa||qa.disabled)return;const q=n+(setting("МІСТО","")?" "+setting("МІСТО",""):"");const cur=qa.value.trim();if(cur.toLowerCase().includes(n.toLowerCase()))return;qa.value=cur?cur.replace(/;\s*$/,"")+"; "+q:q}},"+ "+n))));
-  const sb=cardB.querySelector(".savebar");cardB.insertBefore(ideas,sb);sb.prepend(btn("Запустити пошук зараз","",()=>runBot("find"),"search"));
+  const sb=cardB.querySelector(".savebar");cardB.insertBefore(ideas,sb);sb.prepend(btn("Запустити пошук зараз","",async()=>{if(cardB._dirty()&&!await cardB._save())return;runBot("find")},"search"));
   v.append(h("div",{class:"two eq align-start"},cardA,cardB));
   /* --- картка 3: розбір нових --- */
   const queue=L.filter(o=>stOf(o)==="Новий").sort((a,b)=>(freshSet.has(a.id)?0:1)-(freshSet.has(b.id)?0:1)||(Number(b.id)-Number(a.id)));
