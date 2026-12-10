@@ -115,7 +115,7 @@ function doPost(e) {
     if (a === 'getThread') return reply_(getThread_(b.threadId));
     if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false, b.html));
     if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true, b.html));
-    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl, b.html));
+    if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl, b.html, !!b.force));
     if (a === 'remindLead') return reply_(remindLead_(b.id, b.body, !!b.send, b.tpl));
     if (a === 'addNote') return reply_(addNote_(b.id, b.type, b.text));
     if (a === 'tgStatus') return reply_(tgStatus_());
@@ -526,7 +526,7 @@ function manualSentToday_() {
 }
 
 // Адреса одержувача береться з таблиці, а не з запиту: навіть з ключем не можна написати довільній людині.
-function sendLead_(id, subject, body, send, tpl, html) {
+function sendLead_(id, subject, body, send, tpl, html, force) {
   subject = String(subject || '').trim();
   body = String(body || '').trim();
   if (!subject) return { ok: false, error: 'Порожня тема листа' };
@@ -539,8 +539,8 @@ function sendLead_(id, subject, body, send, tpl, html) {
   const to = String(o['Email'] || '').trim();
   if (!validEmail_(to)) return { ok: false, error: 'У ліда немає коректного email' };
   const st = String(o['Статус'] || '').trim();
-  if (st === 'Не писати') return { ok: false, error: 'Лід позначений «Не писати»' };
-  if (st === 'Відповів') return { ok: false, error: 'Лід уже відповів: пишіть у розділі «Відповіді»' };
+  const protectedSt = (st === 'Не писати' || st === 'Відповів');
+  if (protectedSt && !force) return { ok: false, error: 'Лід зі статусом «' + st + '»: підтвердіть, що все одно хочете написати' };
   if (send && manualSentToday_() >= sendMax_()) {
     return { ok: false, error: 'Досягнуто ліміт ' + sendMax_() + ' листів на добу з панелі (змінити: Налаштування → ліміт з панелі)' };
   }
@@ -563,7 +563,7 @@ function sendLead_(id, subject, body, send, tpl, html) {
   const msg = send ? draft.send() : draft.getMessage();
   const th = msg.getThread();
   const set = {
-    'Статус': send ? 'Надіслано' : 'Чернетка',
+    'Статус': protectedSt ? st : (send ? 'Надіслано' : 'Чернетка'),
     'Тема': subject,
     'Текст': body,
     'Дата листа': today_(),

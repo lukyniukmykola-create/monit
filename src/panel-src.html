@@ -1647,8 +1647,8 @@ function dupOf(lead,skipId){
   return S.leads.find(o=>o.id!==skipId&&((n&&norm(o["Компанія"]).toLowerCase()===n)||(e&&norm(o["Email"]).toLowerCase()===e)||(s&&hostOf(o["Сайт"])===s)||(p.length>=9&&normPhone(o["Телефон"])===p)));
 }
 const needV3=()=>{if(S.version<3){toast("Оновіть скрипт у таблиці до версії 3: Налаштування → Підключення",true);go("settings");return false}return true};
-const canMail=o=>validEmail(o["Email"])&&!["Не писати","Відповів"].includes(stOf(o));
-const canWriteTo=o=>!["Не писати","Відповів"].includes(stOf(o));
+const canMail=o=>validEmail(o["Email"]);
+const canWriteTo=o=>true;
 const liveSend=()=>!!(S.canWrite&&S.version>=3);
 const gmailCompose=(to,su,body)=>"https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(to||"")+"&su="+encodeURIComponent(su||"")+"&body="+encodeURIComponent(body||"");
 /* ---- «нові» ліди: усе, що з'явилося після вашого останнього перегляду ---- */
@@ -1768,14 +1768,17 @@ function composeModal(ids,opts){
   if(st==="Пауза")warns.push(["Лід на паузі. Лист усе одно можна надіслати вручну.",false]);
   if(stage(o).sent)warns.push(["Цьому ліду вже надсилали лист"+(dayKey(o["Дата листа"])?" ("+dayKey(o["Дата листа"])+")":"")+". Новий лист піде окремою розмовою.",false]);
   if(st.toLowerCase().startsWith("чернет")&&has(o,"Тема"))warns.push(["Бот уже підготував чернетку в Gmail. Після відправлення звідси її буде видалено, щоб не було дубля.",false]);
-  if(st==="Не писати")warns.push(["Лід позначений «Не писати». Зніміть позначку в картці, щоб написати.",true]);
-  if(st==="Відповів")warns.push(["Лід уже відповів. Продовжуйте розмову у вкладці «Відповіди».",true]);
+  const protectedSt=st==="Не писати"||st==="Відповів";
+  const force=h("input",{type:"checkbox"});
+  if(st==="Не писати")warns.push(["Лід позначений «Не писати». Ви точно хочете написати йому ще раз? Статус лишиться «Не писати».",false]);
+  if(st==="Відповів")warns.push(["Лід уже відповів. Це буде окремий новий лист, а не відповідь у розмові (відповіді пишуться у вкладці «Відповіді»). Статус лишиться «Відповів».",false]);
   if(!live)warns.unshift([S.canWrite?"Скрипт у таблиці старіший за v3, тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Оновіть скрипт: Налаштування → Підключення.":"Запис не підключено (режим перегляду), тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Підключити запис: Налаштування → Підключення.",false]);
   const blocked=warns.some(w=>w[1])||!live;
   const lim=parseInt(setting("ЛІМІТ_НА_ДЕНЬ","10"),10),sent=sentToday();
   if(Number.isFinite(lim)&&lim>0&&sent>=lim)warns.push(["Сьогодні вже надіслано "+sent+" листів, денний ліміт бота "+lim+". Ліміт стосується бота, але розумно не надсилати багато за день.",false]);
-  const sendBtn=h("button",{class:"btn primary",type:"button",disabled:blocked},svg("send"),"Надіслати зараз");
-  const draftBtn=h("button",{class:"btn",type:"button",disabled:blocked},"Чернетка в Gmail");
+  const sendBtn=h("button",{class:"btn primary",type:"button",disabled:blocked||protectedSt},svg("send"),"Надіслати зараз");
+  const draftBtn=h("button",{class:"btn",type:"button",disabled:blocked||protectedSt},"Чернетка в Gmail");
+  force.onchange=()=>{sendBtn.disabled=draftBtn.disabled=!force.checked||blocked};
   const curMail=()=>finalMail(o,subj.value,text.value,sig.checked,foot.checked);
   const tplName=()=>((tpls.find(x=>x.id===tsel.value)||{}).label||"").replace(/ \(шаблон\)$/,"");
   const copyBtn=h("button",{class:"btn",type:"button",onclick:async()=>{const f=curMail();try{await navigator.clipboard.writeText((f.subject?f.subject+"\n\n":"")+f.body);toast("Скопійовано")}catch(e){toast("Не вдалося скопіювати: виділіть текст вручну",true)}}},"Копіювати");
@@ -1790,11 +1793,11 @@ function composeModal(ids,opts){
     sendBtn.disabled=draftBtn.disabled=true;
     try{
       if(email!==norm(o["Email"])){await api("updateLeads",{ids:[o.id],fields:{"Email":email}});applyLocal([o.id],{"Email":email})}
-      const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:tplName(),html:isHtml()?htmlFor(o,f):""});
-      applyLocal([o.id],{"Статус":send?"Надіслано":"Чернетка","Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});
+      const j=await api("sendLead",{id:o.id,subject:f.subject,body:f.body,send,tpl:tplName(),html:isHtml()?htmlFor(o,f):"",force:protectedSt&&force.checked});
+      applyLocal([o.id],{"Статус":protectedSt?st:(send?"Надіслано":"Чернетка"),"Тема":f.subject,"Текст":f.body,"Дата листа":kyivToday(),"Thread ID":j.threadId||"","Message ID":j.messageId||""});
       toast(send?"Лист надіслано: "+o["Компанія"]:"Чернетку створено в Gmail: "+o["Компанія"]);
       closeAll();render();reloadSoon();if(opts.onDone)opts.onDone(o.id,send);
-    }catch(x){sendBtn.disabled=draftBtn.disabled=blocked;armed=false;sendBtn.lastChild.textContent="Надіслати зараз";sendBtn.classList.remove("danger")}
+    }catch(x){sendBtn.disabled=draftBtn.disabled=blocked||(protectedSt&&!force.checked);armed=false;sendBtn.lastChild.textContent="Надіслати зараз";sendBtn.classList.remove("danger")}
   }
   let armed=false,timer;
   sendBtn.onclick=()=>{
@@ -1805,6 +1808,7 @@ function composeModal(ids,opts){
   draftBtn.onclick=()=>run(false);
   const m=modal("Лист для «"+o["Компанія"]+"»",h("div",null,
     warns.map(w=>h("div",{class:"cwarn on"+(w[1]?" bad":"")},w[0])),
+    protectedSt?h("label",{class:"hint",style:"display:flex;gap:8px;align-items:center;margin:6px 0 10px"},force,"Так, я хочу написати цьому ліду ще раз"):"",
     h("div",{class:"form-group"},h("label",null,"Кому"),h("div",{class:"compose-to"},emailIn,scanBtn)),
     h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),
     h("div",{class:"form-group"},h("label",null,"Тема"),subj),
