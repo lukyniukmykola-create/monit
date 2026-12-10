@@ -113,8 +113,8 @@ function doPost(e) {
     if (a === 'saveTemplate') return reply_(saveTemplate_(b.tpl || {}));
     if (a === 'deleteTemplate') return reply_(deleteTemplate_(b.id));
     if (a === 'getThread') return reply_(getThread_(b.threadId));
-    if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false));
-    if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true));
+    if (a === 'draftReply') return reply_(sendOrDraft_(b.threadId, b.body, false, b.html));
+    if (a === 'sendReply') return reply_(sendOrDraft_(b.threadId, b.body, true, b.html));
     if (a === 'sendLead') return reply_(sendLead_(b.id, b.subject, b.body, !!b.send, b.tpl, b.html));
     if (a === 'remindLead') return reply_(remindLead_(b.id, b.body, !!b.send, b.tpl));
     if (a === 'addNote') return reply_(addNote_(b.id, b.type, b.text));
@@ -293,7 +293,7 @@ function lastIncoming_(th) {
   }
   return null;
 }
-function sendOrDraft_(threadId, body, send) {
+function sendOrDraft_(threadId, body, send, html) {
   body = String(body || '').trim();
   if (!threadId) return { ok: false, error: 'У ліда немає Thread ID' };
   if (body.length < 2) return { ok: false, error: 'Порожній текст відповіді' };
@@ -301,7 +301,10 @@ function sendOrDraft_(threadId, body, send) {
   if (!th) return { ok: false, error: 'Розмову не знайдено в Gmail' };
   const m = lastIncoming_(th);
   if (!m) return { ok: false, error: 'У розмові немає вхідного листа, на який можна відповісти' };
-  if (send) m.reply(body); else m.createDraftReply(body);
+  html = String(html || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (html.length > 150000) return { ok: false, error: 'HTML-відповідь завелика' };
+  const opt = html ? { htmlBody: html } : null;
+  if (send) { opt ? m.reply(body, opt) : m.reply(body); } else { opt ? m.createDraftReply(body, opt) : m.createDraftReply(body); }
   journal_(send ? 'Відповідь надіслано' : 'Чернетку відповіді створено', m.getFrom() + ' · ' + m.getSubject());
   return { ok: true };
 }

@@ -114,3 +114,37 @@ body{margin:0;padding:0;background:#f4f3f9;} table{border-collapse:collapse;} im
 </table></td></tr></table></body></html>`;
 }
 // ---- кінець HTML-листа ----
+
+// ---- Коротка HTML-відповідь Warrio (для відповідей у розмові) ----
+// Без шапки, переваг і рекламних блоків: лише текст, за потреби одна кнопка і акуратний підпис.
+function buildReplyHtml(o) {
+  const F = "font-family:'Inter','Segoe UI',Helvetica,Arial,sans-serif;";
+  const esc = htmlEsc;
+  const paras = String(o.body || '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean)
+    .map(p => `<div style="${F}font-size:16px;line-height:1.65;color:#17142b;padding-bottom:12px;">${esc(p).replace(/\n/g, '<br>')}</div>`).join('');
+  const cta = o.cta && o.cta.url
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 10px 0;"><tr><td bgcolor="#6a52f5" style="background:#6a52f5;border-radius:999px;"><a href="${esc(o.cta.url)}" target="_blank" style="display:inline-block;padding:13px 26px;${F}font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(o.cta.label || 'Відкрити')}</a></td></tr></table>`
+    : '';
+  const link = (href, t) => `<a href="${esc(href)}" target="_blank" style="color:#6a52f5;text-decoration:none;">${esc(t)}</a>`;
+  const digits = String(o.phone || '').replace(/\D/g, '');
+  const tg = String(o.telegram || '').trim().replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '');
+  const contacts = [
+    digits.length >= 10 ? link('tel:+' + digits, String(o.phone).trim()) : '',
+    tg ? link('https://t.me/' + tg, 'Telegram') : '',
+    link('https://warrio.pp.ua', 'warrio.pp.ua')
+  ].filter(Boolean).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
+  return `<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<style>body{margin:0;padding:0;background:#f4f3f9;}table{border-collapse:collapse;}a{color:#6a52f5;}@media only screen and (max-width:620px){.wrap{width:100%!important}.px{padding:22px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f4f3f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3f9;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" class="wrap" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:560px;"><tr>
+<td class="px" style="background:#ffffff;border-radius:22px;padding:30px 34px;">
+${paras}${cta}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="border-top:1px solid #ece9f6;padding-top:14px;${F}">
+<div style="font-size:15px;font-weight:600;color:#17142b;">${esc(o.firstName || 'Микола')}</div>
+<div style="font-size:13px;line-height:1.6;color:#5f5c76;">Warrio, гарантії, які працюють самі</div>
+<div style="font-size:13px;line-height:1.6;padding-top:2px;">${contacts}</div>
+</td></tr></table>
+</td></tr></table></td></tr></table></body></html>`;
+}

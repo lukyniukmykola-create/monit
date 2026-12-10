@@ -1236,19 +1236,45 @@ function paintConv(el,o,keepText){
   const tpls=S.templates.filter(x=>x["Тип"]==="Відповідь"||x["Тип"]==="Інше"||!x["Тип"]);
   const ta=h("textarea",{style:"min-height:130px",placeholder:"Ваша відповідь клієнту…"});ta.value=keepText||"";
   const sig=h("input",{type:"checkbox",checked:true});
-  const tsel=h("select",{onchange:e=>{const tp=S.templates.find(x=>x["id"]===e.target.value);if(tp){ta.value=(ta.value?ta.value.trimEnd()+"\n\n":"")+expand(tp["Текст"],o)}e.target.value=""}},h("option",{value:""},"Вставити шаблон…"),tpls.map(x=>h("option",{value:x["id"]},x["Назва"])));
+  let ctaPick=null;
+  const tsel=h("select",{onchange:e=>{const v=e.target.value;let tp=S.templates.find(x=>x["id"]===v),txt="";
+    if(tp)txt=expand(tp["Текст"],o);
+    else{const b=REPLY_PRESETS.find(x=>x.id===v);if(b){txt=expand(b.text,o);ctaPick=b.cta||"";cta.value=ctaPick}}
+    if(txt)ta.value=(ta.value?ta.value.trimEnd()+"\n\n":"")+txt;e.target.value="";upd()}},
+    h("option",{value:""},"Вставити шаблон…"),
+    h("optgroup",{label:"Готові відповіді"},REPLY_PRESETS.map(x=>h("option",{value:x.id},x.name))),
+    tpls.length?h("optgroup",{label:"Мої шаблони"},tpls.map(x=>h("option",{value:x["id"]},x["Назва"]))):"");
   const full=()=>ta.value.trim()+(sig.checked&&setting("ПІДПИС","")?"\n\n"+setting("ПІДПИС",""):"");
-  body.append(h("div",{style:"margin-top:12px"},h("div",{class:"toolbar",style:"padding:0 0 8px"},tsel,h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"додати підпис"),
+  const fmt=h("select",null,h("option",{value:"html"},"Гарне оформлення Warrio"),h("option",{value:"text"},"Простий текст"));fmt.value=htmlOn()?"html":"text";
+  const cta=h("select",null,h("option",{value:""},"Без кнопки"),h("option",{value:"demo"},"Кнопка «Подивитись демо»"));
+  const prev=h("div",null);
+  const replyHtml=()=>{let b=ta.value.trim();const sg=setting("ПІДПИС","").trim();if(sg)b=b.split(sg).join("").trim();b=expand(b,o);
+    const first=String(setting("МОЄ_ІМ'Я","")||"").trim().split(/\s+/)[0]||"Микола";
+    return buildReplyHtml({body:b,firstName:first,phone:setting("МІЙ_ТЕЛЕФОН",""),telegram:setting("МІЙ_TELEGRAM",""),cta:cta.value==="demo"?{label:"Подивитись демо",url:setting("ДЕМО","").trim()||"https://warrio.pp.ua/app/#demo"}:null})};
+  const wantHtml=()=>fmt.value==="html"&&ta.value.trim().length>0;
+  const payload=()=>{const p={threadId:tid,body:full()};if(wantHtml())p.html=replyHtml();return p};
+  let tm;const upd=()=>{clearTimeout(tm);tm=setTimeout(()=>{prev.textContent="";if(wantHtml())prev.append(htmlFrame(replyHtml(),420));else prev.append(h("div",{class:"hint"},ta.value.trim()?"Піде простим текстом.":"Тут з'явиться попередній перегляд."))},120)};
+  [ta,sig].forEach(e=>e.addEventListener("input",upd));fmt.onchange=upd;cta.onchange=upd;upd();
+  body.append(h("div",{style:"margin-top:12px"},h("div",{class:"toolbar",style:"padding:0 0 8px"},tsel,fmt,cta,h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"додати підпис"),
     h("span",{class:"hint",style:"margin-left:auto"},"Підстановки: {Компанія} {Демо} {Підпис} {Ім'я}")),ta,
+    h("details",{style:"margin-top:10px"},h("summary",{style:"cursor:pointer;font-weight:600"},"Так побачить одержувач"),h("div",{style:"margin-top:8px"},prev)),
     h("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"},
-      h("button",{class:"btn",disabled:!can,onclick:async e=>{if(!ta.value.trim()){toast("Напишіть текст відповіді",true);return}e.target.disabled=true;try{await api("draftReply",{threadId:tid,body:full()});toast("Чернетку створено в Gmail");ta.value="";reloadSoon()}catch(x){}e.target.disabled=false}},"Чернетка в Gmail"),
+      h("button",{class:"btn",disabled:!can,onclick:async e=>{if(!ta.value.trim()){toast("Напишіть текст відповіді",true);return}e.target.disabled=true;try{await api("draftReply",payload());toast("Чернетку створено в Gmail");ta.value="";reloadSoon()}catch(x){}e.target.disabled=false}},"Чернетка в Gmail"),
       h("button",{class:"btn primary",disabled:!can,onclick:async e=>{if(!ta.value.trim()){toast("Напишіть текст відповіді",true);return}
-        if(!await confirmBox("Надіслати відповідь?","Лист піде з вашої пошти до "+(o["Email"]||"клієнта")+":\n\n"+full(),"Надіслати"))return;
-        try{await api("sendReply",{threadId:tid,body:full()});toast("Відповідь надіслано");ta.value="";S.threads[tid]=null;reloadSoon();paintPane()}catch(x){}}},"Надіслати"),
+        if(!await confirmBox("Надіслати відповідь?","Лист піде з вашої пошти до "+(o["Email"]||"клієнта")+(wantHtml()?" в оформленні Warrio":" простим текстом")+":\n\n"+full(),"Надіслати"))return;
+        try{await api("sendReply",payload());toast("Відповідь надіслано");ta.value="";S.threads[tid]=null;reloadSoon();paintPane()}catch(x){}}},"Надіслати"),
       h("span",{style:"flex:1"}),
       btn("Пауза","sm",()=>bulkUpdate([o.id],{"Статус":"Пауза"})),btn("Не писати","sm",()=>bulkUpdate([o.id],{"Статус":"Не писати"})))));
   el.append(body);
 }
+const REPLY_PRESETS=[
+{id:"p1",name:"Дякую за інтерес: демо",cta:"demo",text:"Дякую за відповідь!\n\nНайпростіше побачити Warrio в роботі: демо відкривається без реєстрації й займає пару хвилин. Якщо буде зручніше, покажу все наживо на прикладі {Компанія}.\n\nЯк вам краще: подивитись самим чи коротка розмова?"},
+{id:"p2",name:"Як це працює (коротко)",cta:"",text:"Коротко про Warrio.\n\nВи вносите серійні номери на склад, а при продажі гарантія створюється сама: покупець активує її за посиланням і отримує PDF-сертифікат із QR-кодом. Монтажі, сервісні звернення й звіти зібрані в одному місці, без Excel і паперів.\n\nМожу показати на ваших товарах, щоб було видно, як це виглядало б у {Компанія}."},
+{id:"p3",name:"Запропонувати розмову чи зустріч",cta:"",text:"Давайте коротко поговоримо: 15 хвилин, і я покажу, як це працює саме для {Компанія}. Ми в Івано-Франківську, тож можу приїхати або зв'язатися онлайн.\n\nКоли вам зручно: сьогодні чи завтра?"},
+{id:"p4",name:"Питання про вартість",cta:"",text:"Дякую за питання.\n\nВартість залежить від кількості користувачів і обсягу складу, тому спершу хочу зрозуміти ваші потреби. Підкажіть, будь ласка: скільки людей працюватиме в системі і скільки приблизно серійних номерів проходить через склад за місяць?\n\nПісля цього напишу точні умови для {Компанія}."},
+{id:"p5",name:"Уточнити деталі",cta:"",text:"Дякую, що відповіли.\n\nЩоб запропонувати щось корисне, підкажіть, будь ласка, як ви зараз ведете облік гарантій: у таблицях, програмі чи на папері? І хто займається монтажами?"},
+{id:"p6",name:"Ввічливо завершити",cta:"",text:"Дякую за відповідь і за вашу чесність. Не заважатиму: більше писати не буду.\n\nЯкщо колись з'явиться потреба навести лад у гарантіях, демо завжди доступне: {Демо}. Успіхів {Компанія}!"}
+];
 /* ================= Шаблони ================= */
 const BOT_TPL=[
   ["ШАБЛОН_ПЕРШОГО_ЛИСТА","Перший лист","Бот пише перший лист за цим зразком: той самий порядок, тон і заклик, але під конкретну компанію. Порожнє поле: бот пише за вбудованими правилами."],
