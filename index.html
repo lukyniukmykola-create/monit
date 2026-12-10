@@ -1678,6 +1678,7 @@ function openLead(id){
   const st=stOf(o);
   d.append(h("div",{class:"drawer-foot"},save,
     canMail(o)?btn("Написати","",()=>{closeAll();composeModal([o.id])},"mail"):"",
+    canMail(o)?btn("Довільний лист","",()=>{closeAll();composeModal([o.id],{blank:true})},"doc"):"",
     st==="Пауза"||st==="Не писати"||st==="Помилка"?btn(st==="Помилка"?"Повторити розсилку":"Повернути в чергу","",()=>{closeAll();st==="Помилка"?retry([o.id]):bulkUpdate([o.id],{"Статус":"Новий"})}):btn("Поставити на паузу","",()=>{closeAll();bulkUpdate([o.id],{"Статус":"Пауза"})}),
     btn("Видалити","danger",()=>removeLeads([o.id]),"trash")));
   $("ov").className="overlay drawer-on on";d.className="drawer on";
@@ -2374,6 +2375,7 @@ function rowActions(o){
   const noMail=!validEmail(o["Email"]);
   return h("div",{class:"row-actions"},
     canWriteTo(o)?b("mail","Написати лист",()=>composeModal([o.id]),"main"):"",
+    canWriteTo(o)?b("doc","Довільний лист (з нуля)",()=>composeModal([o.id],{blank:true})):"",
     noMail&&has(o,"Сайт")?b("search","Знайти email на сайті",()=>findEmailFor(o)):"",
     b("edit","Відкрити картку",()=>openLead(o.id)));
 }
@@ -2419,6 +2421,7 @@ function composeTemplates(o){
   if(o&&(has(o,"Тема")||has(o,"Текст")))opts.push({id:"bot",label:"Чернетка бота для цього ліда",subject:o["Тема"]||"",text:o["Текст"]||"",raw:true});
   S.templates.filter(x=>x["Тип"]==="Перший лист"||x["Тип"]==="Інше"||!x["Тип"]).forEach(x=>opts.push({id:"t"+x["id"],label:x["Назва"]+" (шаблон)",subject:x["Тема"]||"",text:x["Текст"]||""}));
   const bt=setting("ШАБЛОН_ПЕРШОГО_ЛИСТА","");if(bt.trim())opts.push({id:"bt",label:"Зразок бота: перший лист",subject:"",text:bt});
+  opts.push({id:"blank",label:"Порожній лист (довільний)",subject:"",text:"",blank:true,raw:false});
   opts.push({id:"def",label:"Базовий зразок",subject:DEFAULT_SUBJECT,text:DEFAULT_BODY});
   return opts;
 }
@@ -2605,7 +2608,8 @@ function composeModal(ids,opts){
   const o=byId(ids[0]);if(!o)return;
   const st=stOf(o);
   const tpls=composeTemplates(o);
-  const first=(st.toLowerCase().startsWith("чернет")&&tpls.find(t=>t.id==="bot"))||tpls.find(t=>t.id.startsWith("t"))||tpls.find(t=>t.id==="bt")||tpls[tpls.length-1];
+  const first=(opts.blank&&tpls.find(t=>t.id==="blank"))||(st.toLowerCase().startsWith("чернет")&&tpls.find(t=>t.id==="bot"))||tpls.find(t=>t.id.startsWith("t"))||tpls.find(t=>t.id==="bt")||tpls[tpls.length-1];
+  if(opts.blank)window.__noRestore=true;
   const emailIn=h("input",{type:"email",placeholder:"email@компанії.ua",value:o["Email"]||""});
   const scanBtn=has(o,"Сайт")&&live?h("button",{class:"btn sm",type:"button",onclick:async e=>{
     e.currentTarget.disabled=true;toast("Шукаю email на сайті…");
@@ -2616,7 +2620,7 @@ function composeModal(ids,opts){
   const sig=h("input",{type:"checkbox"}),foot=h("input",{type:"checkbox"});
   const prev=h("div",{class:"cprev"}),cnt=h("span",{class:"hint"}),miss=h("div",{class:"cwarn on"});
   const fmt=fmtPicker(()=>upd());const isHtml=()=>fmt.value==="html";
-  const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.subject||DEFAULT_SUBJECT;text.value=t.text;sig.checked=!t.raw;foot.checked=!t.raw&&!!setting("ФУТЕР","").trim();upd()};
+  const applyTpl=()=>{const t=tpls.find(x=>x.id===tsel.value);subj.value=t.blank?"":(t.subject||DEFAULT_SUBJECT);text.value=t.text;sig.checked=!t.raw;foot.checked=!t.raw&&!!setting("ФУТЕР","").trim();upd()};
   const upd=()=>{const f=finalMail(o,subj.value,text.value,sig.checked,foot.checked);
     prev.textContent="";if(isHtml()){prev.style.padding="0";prev.style.whiteSpace="normal";prev.append(h("div",{class:"hint",style:"padding:10px 14px 0"},"Тема: "+(f.subject||"…")),htmlFrame(htmlFor(o,f),560))}else{prev.style.padding="";prev.style.whiteSpace="";prev.textContent=(f.subject?"Тема: "+f.subject+"\n\n":"")+f.body}
     cnt.textContent=f.body.length+" символів";
@@ -2729,6 +2733,7 @@ function bulkComposeModal(ids,opts){
     if(mode==="send"&&!armed){arm(true);clearTimeout(timer);timer=setTimeout(()=>arm(false),6000);return}
     runAll()};
   seg.addEventListener("click",()=>setTimeout(()=>arm(false),0));
+  window.__noRestore=true;
   modal("Лист для "+ok.length+" лідів",h("div",null,
     h("div",{class:"hint",style:"margin:0 0 12px"},"Усі отримають однаковий текст із підстановкою даних ліда. Персоналізовані листи пише бот: кнопка «Запустити розсилку»."),
     skip.length?h("details",{style:"margin-bottom:12px"},h("summary",{class:"hint",style:"cursor:pointer"},"Пропущено "+skip.length+": немає email, вже писали або позначені"),h("div",{class:"hint"},skip.map(([o,r])=>o["Компанія"]+" ("+r+")").join("; "))):"",
