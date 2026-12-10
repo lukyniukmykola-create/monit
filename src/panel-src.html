@@ -671,14 +671,15 @@ async function api(action,payload,quiet){
   if(j.sentToday!=null){S.sentToday=j.sentToday;S.sendMax=j.sendMax||S.sendMax}
   return j;
 }
-async function runBot(k){
+async function runBot(k,leadId){
   const b=BOTS[k];const auto=/^авто/i.test(setting("РЕЖИМ","схвалення"));
   const msg={mail:auto?"Режим «авто»: бот НАДІШЛЕ листи з вашої пошти за ліміт на день ("+setting("ЛІМІТ_НА_ДЕНЬ","?")+"). Запустити?":"Бот підготує чернетки в Gmail (ліміт на день: "+setting("ЛІМІТ_НА_ДЕНЬ","?")+"). Нічого не надсилається. Запустити?",
     find:"Бот пошукає нові компанії й додасть їх у таблицю (якщо пошук увімкнено в налаштуваннях). Запустити?",track:"Бот перевірить Gmail: надіслані, відповіді, повернені листи. Запустити?"}[k];
-  if(!await confirmBox("Запустити: "+b.name,msg,"Запустити"))return;
+  const one=leadId?byId(leadId):null;
+  if(!await confirmBox(one?"Бот: чернетка для «"+one["Компанія"]+"»":"Запустити: "+b.name,one?"Бот прочитає сайт компанії, напише лист і збереже його ЧЕРНЕТКОЮ в Gmail. Нічого не надсилається, статус «Відповів» або «Не писати» не змінюється. Продовжити?":msg,one?"Створити чернетку":"Запустити"))return;
   const ev=act("bot","n8n: "+b.name,{state:"run",detail:"надсилаю запит на "+S.n8n});
   try{
-    await fetch(S.n8n.replace(/\/$/,"")+"/webhook/"+b.path,{method:"POST",mode:"no-cors",body:"{}"});
+    await fetch(S.n8n.replace(/\/$/,"")+"/webhook/"+b.path,{method:"POST",mode:"no-cors",body:leadId?JSON.stringify({leadId:String(leadId)}):"{}"});
     actSet(ev,{detail:"запит доставлено в n8n. Браузер не бачить відповідь n8n, тому стежу за таблицею: нові ліди, чернетки, листи й відповіді з'являтимуться тут одразу"});
     toast("Запит надіслано в n8n: "+b.name+". Дивіться «Активність»");
     watchStart(k==="track"?5:10,b.name,ev);
@@ -967,6 +968,7 @@ function openLead(id){
   d.append(h("div",{class:"drawer-foot"},save,
     canMail(o)?btn("Написати","",()=>{closeAll();composeModal([o.id])},"mail"):"",
     canMail(o)?btn("Довільний лист","",()=>{closeAll();composeModal([o.id],{blank:true})},"doc"):"",
+    canMail(o)&&S.n8n?btn("Чернетка від бота (ШІ)","",()=>{closeAll();runBot("mail",o.id)},"send"):"",
     st==="Пауза"||st==="Не писати"||st==="Помилка"?btn(st==="Помилка"?"Повторити розсилку":"Повернути в чергу","",()=>{closeAll();st==="Помилка"?retry([o.id]):bulkUpdate([o.id],{"Статус":"Новий"})}):btn("Поставити на паузу","",()=>{closeAll();bulkUpdate([o.id],{"Статус":"Пауза"})}),
     btn("Видалити","danger",()=>removeLeads([o.id]),"trash")));
   $("ov").className="overlay drawer-on on";d.className="drawer on";
