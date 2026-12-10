@@ -1772,6 +1772,7 @@ function composeModal(ids,opts){
   const force=h("input",{type:"checkbox"});
   if(st==="Не писати")warns.push(["Лід позначений «Не писати». Ви точно хочете написати йому ще раз? Статус лишиться «Не писати».",false]);
   if(st==="Відповів")warns.push(["Лід уже відповів. Це буде окремий новий лист, а не відповідь у розмові (відповіді пишуться у вкладці «Відповіді»). Статус лишиться «Відповів».",false]);
+  if(live&&S.me&&S.me.toLowerCase()!==GMAIL_USER.toLowerCase())warns.unshift(["Увага: скрипт працює від акаунта "+S.me+", тож листи й чернетки підуть звідти, а не з "+GMAIL_USER+". Щоб змінити, перерозгорніть скрипт під потрібним акаунтом: Налаштування → Підключення.",false]);
   if(!live)warns.unshift([S.canWrite?"Скрипт у таблиці старіший за v3, тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Оновіть скрипт: Налаштування → Підключення.":"Запис не підключено (режим перегляду), тому відправка з панелі вимкнена. Лист можна підготувати, скопіювати або відкрити в Gmail. Підключити запис: Налаштування → Підключення.",false]);
   const blocked=warns.some(w=>w[1])||!live;
   const lim=parseInt(setting("ЛІМІТ_НА_ДЕНЬ","10"),10),sent=sentToday();
@@ -1802,7 +1803,7 @@ function composeModal(ids,opts){
   let armed=false,timer;
   sendBtn.onclick=()=>{
     if(!armed){armed=true;sendBtn.lastChild.textContent="Підтвердити: надіслати";sendBtn.classList.add("danger");
-      note.textContent="Лист піде з "+GMAIL_USER+" на "+(norm(emailIn.value)||"…")+". Натисніть ще раз, щоб надіслати.";
+      note.textContent="Лист піде з "+(S.me||GMAIL_USER)+" на "+(norm(emailIn.value)||"…")+". Натисніть ще раз, щоб надіслати.";
       clearTimeout(timer);timer=setTimeout(()=>{armed=false;sendBtn.lastChild.textContent="Надіслати зараз";sendBtn.classList.remove("danger");note.textContent=""},6000);return}
     clearTimeout(timer);run(true)};
   draftBtn.onclick=()=>run(false);
@@ -1813,7 +1814,7 @@ function composeModal(ids,opts){
     h("div",{class:"form-group"},h("label",null,"Шаблон"),tsel),
     h("div",{class:"form-group"},h("label",null,"Тема"),subj),
     h("div",{class:"form-group"},h("label",null,"Оформлення листа"),fmt,h("div",{class:"hint"},"Ви пишете лише текст. У HTML-режимі структуру, стиль, підпис і футер додає оформлення Warrio; в поштових клієнтах без HTML піде простий текст.")),
-    h("div",{class:"form-group"},h("label",null,"Текст"),text,
+    h("div",{class:"form-group"},h("label",null,"Текст"),text,h("div",{style:"display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"},[["Мій телефон","{Мій телефон}"],["Мій Telegram","{Мій Telegram}"],["Мій WhatsApp","{Мій WhatsApp}"]].map(c=>h("button",{class:"btn sm",type:"button",onclick:()=>{const a=text.selectionStart,b=text.selectionEnd;text.value=text.value.slice(0,a)+c[1]+text.value.slice(b);text.focus();text.selectionStart=text.selectionEnd=a+c[1].length;upd()}},"+ "+c[0]))),
       h("div",{style:"display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px"},
         h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},sig,"підпис"),
         h("label",{class:"hint",style:"display:flex;gap:6px;align-items:center"},foot,"футер комерційного листа"),
